@@ -48,7 +48,7 @@ export const Works: CollectionConfig = {
       description: { zh: '一句话感受，也可记录“第八集”“二周目通关”等。留空时显示关联文章标题，不自动改写内容。', en: 'A reaction or progress note, e.g. episode 8 or second playthrough. Empty reactions display the linked article title.' },
     } },
     { name: 'article', label: { zh: '关联笔记', en: 'Linked article' }, type: 'relationship', relationTo: 'posts', hasMany: false,
-      admin: { description: { zh: '可选择、新建或编辑一篇文章。短感受留空时，前台显示文章标题；不会自动改写短感受。', en: 'Choose, create or edit one article. Empty reactions display its title without copying it.' } } },
+      admin: { description: { zh: '可选择、新建或编辑一篇文章。短感受留空时，前台显示文章标题；不会自动改写短感受。多部作品关联同一篇文章时，卡片跳到文章中与作品名或别名相同的小标题。', en: 'Choose, create or edit one article. Empty reactions display its title without copying it. When several Works share an article, each card opens the heading that matches its title or an alias.' } } },
     { name: 'experiences', label: {zh: '体验时间', en: 'Experience dates'}, type: 'array', defaultValue: [{}], admin: {
       description: { zh: '主要填写结束时间；开始时间可空。不记得时间可以留空，重看／重读时可保留多次记录。', en: 'End date is usually enough; start date and unknown dates may be blank. Existing repeat experiences are preserved.' },
     }, fields: [
