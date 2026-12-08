@@ -5,7 +5,7 @@ import rehypeAutolinkHeadings from 'rehype-autolink-headings';
 import rehypeSlug from 'rehype-slug';
 import { rehypeEncryptedPost } from '../markdown/rehype-encrypted-post';
 import { rehypeShokaAttrs } from '../markdown/rehype-shoka-attrs';
-import { findWorkHeading, headingMatchKey, withFragment } from './article-anchor';
+import { findWorkHeading, headingMatchKey, renderedHeadings, withFragment } from './article-anchor';
 
 // The same heading plugins, in the same order, as astro.config.mjs. Astro's own collector then
 // records the final id of every heading; the Library links to those ids and never re-derives them.
@@ -79,6 +79,16 @@ test('an explicit Shoka id pins a section independently of its wording', async (
 test('password-protected articles expose no headings to link to', async () => {
   const { metadata } = await render(roundup, { password: 'secret' });
   assert.deepEqual(metadata.headings, []);
+});
+
+test('rendered metadata yields only well-formed headings', async () => {
+  const { metadata } = await render(roundup);
+  assert.deepEqual(renderedHeadings(metadata), metadata.headings);
+  assert.equal(renderedHeadings(undefined), undefined);
+  assert.equal(renderedHeadings({ headings: 'x' }), undefined);
+  assert.deepEqual(renderedHeadings({ headings: [null, { depth: 2, slug: 'a', text: 'A' }, { depth: 2, slug: 1 }] }), [
+    { depth: 2, slug: 'a', text: 'A' },
+  ]);
 });
 
 test('fragments are percent-encoded and replace an existing fragment', () => {

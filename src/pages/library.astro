@@ -6,6 +6,7 @@ import Layout from '@layouts/Layout.astro';
 import TwoColumnLayout from '@layouts/TwoColumnLayout.astro';
 import { libraryConfig, siteConfig } from '@lib/config/site';
 import { getPostSlug, getSortedPosts } from '@lib/content';
+import { renderedHeadings } from '@lib/library/article-anchor';
 import { attachArticles } from '@lib/library/data';
 import { loadLibraryWorks } from '@lib/library/server';
 import { defaultLocale, localizedPath, t } from '@/i18n';
@@ -27,7 +28,7 @@ const works = attachArticles(
     payloadId: post.data.payloadId,
     payloadIds: post.data.payloadIds,
     // Password-protected articles never expose their headings, even as link fragments.
-    headings: post.data.password ? undefined : post.rendered?.metadata?.headings,
+    headings: post.data.password ? undefined : renderedHeadings(post.rendered?.metadata),
   })),
   import.meta.env.CONTENT_SOURCE === 'payload',
   // Report once per build (the default-locale page), not once per language.

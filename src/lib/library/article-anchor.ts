@@ -15,6 +15,16 @@ export interface ArticleHeading {
   text: string;
 }
 
+/** Content entries type `rendered.metadata` loosely; accept only well-formed heading records. */
+export function renderedHeadings(metadata: unknown): ArticleHeading[] | undefined {
+  const headings = (metadata as { headings?: unknown } | undefined)?.headings;
+  if (!Array.isArray(headings)) return undefined;
+  return headings.filter(
+    (heading): heading is ArticleHeading =>
+      typeof heading?.depth === 'number' && typeof heading.slug === 'string' && typeof heading.text === 'string',
+  );
+}
+
 /**
  * Compare names, not formatting: NFKC folds full-width punctuation and letters, case is ignored,
  * and only letters and digits remain. "方舟：生存进化" matches "方舟: 生存进化" and "Hades II" matches "hades ii".
