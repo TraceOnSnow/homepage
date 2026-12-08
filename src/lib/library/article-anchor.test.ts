@@ -3,8 +3,11 @@ import test from 'node:test';
 import { createMarkdownProcessor } from '@astrojs/markdown-remark';
 import rehypeAutolinkHeadings from 'rehype-autolink-headings';
 import rehypeSlug from 'rehype-slug';
+import remarkDirective from 'remark-directive';
+import { rehypeEncryptedBlock } from '../markdown/rehype-encrypted-block';
 import { rehypeEncryptedPost } from '../markdown/rehype-encrypted-post';
 import { rehypeShokaAttrs } from '../markdown/rehype-shoka-attrs';
+import { remarkEncryptedDirective } from '../markdown/remark-encrypted-directive';
 import { findWorkHeading, headingMatchKey, renderedHeadings, withFragment } from './article-anchor';
 
 // The same heading plugins, in the same order, as astro.config.mjs. Astro's own collector then
@@ -12,10 +15,12 @@ import { findWorkHeading, headingMatchKey, renderedHeadings, withFragment } from
 async function render(markdown: string, frontmatter: Record<string, unknown> = {}) {
   const processor = await createMarkdownProcessor({
     syntaxHighlight: false,
+    remarkPlugins: [remarkDirective, remarkEncryptedDirective],
     rehypePlugins: [
       rehypeSlug,
       [rehypeAutolinkHeadings, { behavior: 'append', properties: { className: ['anchor-link'] } }],
       rehypeShokaAttrs,
+      rehypeEncryptedBlock,
       rehypeEncryptedPost,
     ],
   });
@@ -89,6 +94,15 @@ test('rendered metadata yields only well-formed headings', async () => {
   assert.deepEqual(renderedHeadings({ headings: [null, { depth: 2, slug: 'a', text: 'A' }, { depth: 2, slug: 1 }] }), [
     { depth: 2, slug: 'a', text: 'A' },
   ]);
+});
+
+test('headings inside an encrypted block are not recorded, so no card can reveal them', async () => {
+  const { metadata } = await render('## Public game\n\n:::encrypted{password="secret"}\n## Hidden game\n\nSecret.\n:::\n');
+  assert.deepEqual(
+    metadata.headings.map((heading) => heading.text),
+    ['Public game'],
+  );
+  assert.equal(findWorkHeading({ title: 'Hidden game' }, metadata.headings), undefined);
 });
 
 test('fragments are percent-encoded and replace an existing fragment', () => {
