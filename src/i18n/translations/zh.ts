@@ -447,7 +447,6 @@ export const uiStrings = {
 
   // ── Tag Component ───────────────────────────────────────────
   'tag.expandAll': '展开全部',
-  'tag.viewTagPosts': '查看标签「{tag}」的 {count} 篇文章',
 
   // ── Audio Player ────────────────────────────────────────────
   'audio.loading': '加载播放列表…',

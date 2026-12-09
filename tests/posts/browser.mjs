@@ -436,6 +436,35 @@ try {
     }
     await page.close();
   }
+  // Labelled links include their visible text (axe label-content-name-mismatch): decorative initials and the
+  // phone-width year abbreviation are CSS content, and tag counts are spoken from hidden text instead of a label.
+  const tagsHtml = await readFile('dist/tags/index.html', 'utf8');
+  assert.ok(!/<a class="index-tag"[^>]*aria-label=/.test(tagsHtml));
+  const projectsHtml = await readFile('dist/projects/index.html', 'utf8');
+  assert.match(projectsHtml, /<span class="project-initials[^"]*" aria-hidden="true" data-initials="[^"]+"[^>]*><\/span>/);
+  assert.match(
+    await readFile('dist/archives/index.html', 'utf8'),
+    /<span class="calendar-short-year" aria-hidden="true" data-short-year="(?:'|&#39;|&#x27;)\d\d"[^>]*><\/span>/,
+  );
+  for (const width of [1440, 390]) {
+    const page = await browser.newPage({ viewport: { width, height: 900 } });
+    for (const route of ['/tags/', '/projects/', '/archives/']) {
+      await page.goto(`http://127.0.0.1:4333${route}`, { waitUntil: 'load' });
+      const mismatched = await page.evaluate(() => {
+        const normalize = (text) => text.replace(/[\s\p{P}]+/gu, '').toLowerCase();
+        return [...document.querySelectorAll('a[aria-label]')]
+          .filter((link) => link.checkVisibility())
+          .map((link) => [link.getAttribute('aria-label'), link.innerText.trim()])
+          .filter(([label, text]) => text && !normalize(label).includes(normalize(text)));
+      });
+      assert.deepEqual(mismatched, [], `${width} ${route}`);
+    }
+    await page.goto('http://127.0.0.1:4333/tags/');
+    const firstTag = page.locator('a.index-tag').first();
+    const tagCount = await firstTag.locator('sup').innerText();
+    await expect(firstTag).toHaveAccessibleName(new RegExp(`^\\S.*, ${tagCount} 篇文章$`));
+    await page.close();
+  }
   await writeFile(snapshot, JSON.stringify({ works: [], posts: [] }));
   await run('pnpm', ['build'], {
     env: { ...env, CONTENT_SOURCE: 'payload', CONTENT_BUILD_SNAPSHOT: snapshot, PAYLOAD_URL: 'http://127.0.0.1:3399' },
