@@ -16,12 +16,12 @@
  * syntax like $...$ as math nodes rather than plain text.
  */
 import type { Root } from 'mdast';
-import remarkDirective from 'remark-directive';
 import remarkGfm from 'remark-gfm';
 import remarkMath from 'remark-math';
 import remarkParse from 'remark-parse';
 import { unified } from 'unified';
 import type { VFile } from 'vfile';
+import { remarkContainerDirective, remarkLiteralDirectives } from './remark-literal-directives';
 import { preprocessShokaSyntax } from './shoka-preprocessor';
 
 interface RemarkShokaPreprocessOptions {
@@ -39,8 +39,8 @@ export function remarkShokaPreprocess(options?: RemarkShokaPreprocessOptions) {
     pipeline.use(remarkMath);
   }
   if (options?.enableEncryptedBlock) {
-    // remarkDirective must be in re-parse pipeline so :::encrypted survives re-parsing
-    pipeline.use(remarkDirective);
+    // Container directives must be in the re-parse pipeline so :::encrypted survives re-parsing
+    pipeline.use(remarkContainerDirective).use(remarkLiteralDirectives);
   }
 
   return (tree: Root, file: VFile) => {
@@ -58,6 +58,7 @@ export function remarkShokaPreprocess(options?: RemarkShokaPreprocessOptions) {
 
     // Re-parse the preprocessed text into a new MDAST
     const newTree = pipeline.parse(processed);
+    pipeline.runSync(newTree, { value: processed });
 
     // Replace the tree's children with the newly parsed ones
     tree.children = newTree.children;
