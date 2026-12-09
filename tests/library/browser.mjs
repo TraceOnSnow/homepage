@@ -149,7 +149,7 @@ try {
     );
     await expect(unscored.getByRole('link', { name: 'Public note for game 0' })).toHaveAttribute(
       'href',
-      '/post/library-integration-article',
+      '/post/library-integration-article/',
     );
     await expect(shelf.locator('[data-work-slug="library-test-game-1"] .bangumi-own-score')).toHaveText('★ 0/100');
     await expect(
@@ -202,7 +202,7 @@ try {
     await expect(page.locator('[data-library-type="game"]')).toContainText('Games');
     await expect(
       page.locator('[data-work-slug="library-test-game-0"]').getByRole('link', { name: 'Public note for game 0' }),
-    ).toHaveAttribute('href', '/en/post/library-integration-article');
+    ).toHaveAttribute('href', '/en/post/library-integration-article/');
     await page.locator('[data-work-slug="library-test-game-0"]').getByRole('link', { name: 'Public note for game 0' }).click();
     await expect(page.getByRole('article').getByText('Article linked to a public Work.', { exact: true })).toBeVisible();
     assert.deepEqual(errors, []);

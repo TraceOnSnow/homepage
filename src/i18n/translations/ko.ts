@@ -35,6 +35,7 @@ export const uiStrings = {
   // ── Navigation ──────────────────────────────────────────────
   'nav.home': '홈',
   'nav.posts': '게시물',
+  'nav.main': '주 내비게이션',
   'nav.categories': '카테고리',
   'nav.tags': '태그',
   'nav.archives': '아카이브',
@@ -245,6 +246,7 @@ export const uiStrings = {
   // ── Breadcrumb ──────────────────────────────────────────────
   'breadcrumb.home': '홈',
   'breadcrumb.goToCategory': '{name} 카테고리로 이동',
+  'breadcrumb.label': '이동 경로',
 
   // ── Floating Group ──────────────────────────────────────────
   'floating.backToTop': '맨 위로',
