@@ -208,6 +208,15 @@ try {
     }
   }
   assert.deepEqual([...slashless].slice(0, 20), []);
+  // /sitemap.xml is a static copy of the sitemap index, and robots.txt names a sitemap that was built.
+  const sitemapIndex = await readFile('dist/sitemap-index.xml', 'utf8');
+  assert.match(sitemapIndex, /<sitemapindex\b[\s\S]*<loc>https?:\/\/[^<]+\/sitemap-0\.xml<\/loc>/);
+  assert.equal(await readFile('dist/sitemap.xml', 'utf8'), sitemapIndex);
+  const robotsSitemaps = [...(await readFile('dist/robots.txt', 'utf8')).matchAll(/^Sitemap:\s*(\S+)$/gm)].map(
+    ([, url]) => url,
+  );
+  assert.ok(robotsSitemaps.length > 0, 'robots.txt names a sitemap');
+  for (const url of robotsSitemaps) await readFile(path.join('dist', new URL(url).pathname));
   const sitemap = await readFile('dist/sitemap-0.xml', 'utf8');
   const sitemapUrls = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(([, loc]) => loc);
   assert.ok(sitemapUrls.length > 0 && sitemapUrls.every((loc) => loc.endsWith('/')), JSON.stringify(sitemapUrls));
