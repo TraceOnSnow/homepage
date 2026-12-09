@@ -231,6 +231,29 @@ test('the browser encryption payload decrypts with the actual blog implementatio
   assert.doesNotMatch(html, /preview-password|data-password|秘密|<strong>/);
 });
 
+test('encrypted block parsing preserves ordinary colon text in the writing preview', async () => {
+  for (const prefix of ['', 'H~2~O\n\n']) {
+    const { html } = await renderEditorMarkdown(
+      `${prefix}时间 10:30，比例 1:1，速率:1Mbps\n\n状态 foo:bar，见下:详情，中文:1\n\n` +
+        '!!密码:1234!! ==重点:内容==\n\n![图:示意](https://example.com/x.png)\n\n' +
+        '::1\n\n:::1\n\n后续 **粗体** a:b\n\n' +
+        ':::encrypted{password="pw"}\n秘密 12:00 x:y\n:::',
+      { contentConfig: { enableEncryptedBlock: true } },
+    );
+    assert.match(html, /时间 10:30，比例 1:1，速率:1Mbps/);
+    assert.match(html, /状态 foo:bar，见下:详情，中文:1/);
+    assert.match(html, /<mark>重点:内容<\/mark>/);
+    assert.match(html, /alt="图:示意"/);
+    assert.match(html, /::1/);
+    assert.match(html, /:::1/);
+    assert.match(html, /<strong>粗体<\/strong> a:b/);
+    assert.doesNotMatch(html, /<div><\/div>|!!/);
+    const attr = (name: string) => html.match(new RegExp(`${name}="([^"]+)"`))?.[1] ?? '';
+    const plaintext = await decryptContent(attr('data-cipher'), attr('data-iv'), attr('data-salt'), 'pw');
+    assert.match(String(plaintext), /秘密 12:00 x:y/);
+  }
+});
+
 test('content switches preserve the configured published behavior', async () => {
   const { html } = await renderEditorMarkdown('++原文++ !!秘密!!\n\nhttps://example.com', {
     contentConfig: { enableShokaEffects: false, enableShokaSpoiler: false, enableLinkEmbed: false },
