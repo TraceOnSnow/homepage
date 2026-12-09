@@ -84,7 +84,10 @@ export function sortLibraryWorks(works: LibraryWork[], sort: LibrarySort = 'expe
 export function formatLibraryDate(value: string, locale: string, timeZone: string): string {
   // Calendar dates retain their authored precision, with no timezone shift or invented day.
   if (/^\d{4}(?:-\d{2}(?:-\d{2})?)?$/.test(value)) return value;
-  return new Intl.DateTimeFormat(locale, { year: 'numeric', month: '2-digit', day: '2-digit', timeZone }).format(
+  // Timestamps show as the same YYYY-MM-DD calendar date in every locale (zh would otherwise print 2026/10/09).
+  const parts = new Intl.DateTimeFormat(locale, { year: 'numeric', month: '2-digit', day: '2-digit', timeZone }).formatToParts(
     new Date(value),
   );
+  const part = (type: Intl.DateTimeFormatPartTypes) => parts.find((p) => p.type === type)?.value ?? '';
+  return `${part('year')}-${part('month')}-${part('day')}`;
 }
