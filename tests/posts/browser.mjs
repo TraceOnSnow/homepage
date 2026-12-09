@@ -4,6 +4,7 @@ import { spawn } from 'node:child_process';
 import { mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
+import { gunzipSync } from 'node:zlib';
 import { chromium, expect } from '@playwright/test';
 
 const root = process.cwd();
@@ -90,7 +91,7 @@ try {
       title: 'Manual cover review',
       link: 'manual-cover-review',
       locale: 'zh',
-      markdown: 'Manual cover fixture.',
+      markdown: 'Manual cover fixture with the formula $O(n)$.',
       publishedAt: '2030-01-02T00:00:00Z',
       _status: 'published',
       frontmatter: { cover: '/img/cover/2.webp' },
@@ -131,6 +132,15 @@ try {
   // Markdown pages publish their own frontmatter description.
   const aboutDescription = (await readFile('src/pages/about.md', 'utf8')).match(/^description: "(.*)"$/m)?.[1];
   assert.ok(aboutDescription && aboutHtml.includes(`<meta name="description" content="${aboutDescription}"`));
+  // Search excerpts carry each formula once (MathML text), not MathML + TeX annotation + visual spans.
+  assert.match(manualHtml, /<span class="katex-html"[^>]*data-pagefind-ignore/);
+  let formulaExcerpt;
+  for (const name of await readdir('dist/pagefind/fragment')) {
+    const raw = gunzipSync(await readFile(path.join('dist/pagefind/fragment', name))).toString('utf8');
+    const fragment = JSON.parse(raw.slice(raw.indexOf('{')));
+    if (fragment.url === '/post/manual-cover-review/') formulaExcerpt = fragment.content.replaceAll('\u200b', '');
+  }
+  assert.ok(formulaExcerpt?.includes('O(n)') && !/O\(n\)\s*O/.test(formulaExcerpt), formulaExcerpt);
   // Every navigation landmark is named, and the site header (logo included) is a banner landmark.
   for (const file of ['dist/index.html', 'dist/posts/index.html', 'dist/post/native-review/index.html']) {
     const built = await readFile(file, 'utf8');
