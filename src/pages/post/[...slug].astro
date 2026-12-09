@@ -198,6 +198,15 @@ if (post.data.description) {
   contentLocale={postLocale}
   localeAlternates={postVersionLocales}
   keywords={keywords}
+  openGraph={{
+    type: 'article',
+    article: {
+      publishedTime: formatForSeo(date),
+      ...(post.data.updated && { modifiedTime: formatForSeo(post.data.updated) }),
+      ...(categoryArr?.length && { section: translateCategoryName(categoryArr[0], locale) }),
+      ...(tags.length > 0 && { tags }),
+    },
+  }}
 >
   <script is:inline slot="head" type="application/ld+json" set:html={JSON.stringify(jsonLd)} />
   <script is:inline slot="head" type="application/ld+json" set:html={JSON.stringify(breadcrumbJsonLd)} />

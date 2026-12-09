@@ -35,7 +35,12 @@ export default function RelatedPostList({ posts, fallbackPool, fallbackCount, st
 
   return (
     <div className="flex flex-col gap-4">
-      <h2 className="font-semibold text-2xl text-foreground/80">{title}</h2>
+      {/* Without related posts this column only continues the random list: keep the spacing, not an empty heading. */}
+      {title ? (
+        <h2 className="font-semibold text-2xl text-foreground/80">{title}</h2>
+      ) : (
+        <div aria-hidden="true" className="font-semibold text-2xl" />
+      )}
       <div className={cn('flex flex-col gap-2', { '-mt-4 pt-12 md:-mt-5 md:pt-0': !hasRelatedPosts })}>
         {displayPosts.map((post, index) => (
           <a

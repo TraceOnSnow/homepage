@@ -37,6 +37,9 @@ const ogDescription = openGraph?.description ?? description;
 // A fallback copy defers to the page in its content language.
 const canonicalHref = meta.canonical ?? (contentLocale !== locale ? alternateUrl(contentLocale) : Astro.url.href);
 const ogUrl = resolveAbsoluteUrl(openGraph?.url) ?? canonicalHref;
+const ogType = openGraph?.type ?? 'website';
+// The fallback avatar is square: a large-image card would crop it, so only real artwork gets one.
+const twitterCard = ogImage && ogImage !== resolveAbsoluteUrl(siteConfig.avatar) ? 'summary_large_image' : 'summary';
 
 const keywords = meta.keywords || siteConfig.keywords || [siteConfig.title];
 const rssFeeds = meta.rssFeeds ?? [
@@ -91,17 +94,18 @@ const portraitHero =
   openGraph={{
     basic: {
       title: ogTitle,
-      type: openGraph?.type ?? 'website',
+      type: ogType,
       image: ogImage || '',
       url: ogUrl,
     },
+    ...(ogType === 'article' && openGraph?.article && { article: openGraph.article }),
     optional: {
       siteName: siteConfig.name,
       description: ogDescription,
     },
   }}
   twitter={{
-    card: ogImage ? 'summary_large_image' : 'summary',
+    card: twitterCard,
     title: ogTitle,
     description: ogDescription,
     ...(ogImage && { image: ogImage }),

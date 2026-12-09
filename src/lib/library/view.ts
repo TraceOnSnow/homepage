@@ -81,10 +81,18 @@ export function sortLibraryWorks(works: LibraryWork[], sort: LibrarySort = 'expe
   });
 }
 
-export function formatLibraryDate(value: string, locale: string, timeZone: string): string {
+export function formatLibraryDate(value: string, _locale: string, timeZone: string): string {
   // Calendar dates retain their authored precision, with no timezone shift or invented day.
   if (/^\d{4}(?:-\d{2}(?:-\d{2})?)?$/.test(value)) return value;
-  return new Intl.DateTimeFormat(locale, { year: 'numeric', month: '2-digit', day: '2-digit', timeZone }).format(
-    new Date(value),
-  );
+  // Timestamps become the same Gregorian YYYY-MM-DD in every locale (zh's own format would print 2026/10/09).
+  const parts = new Intl.DateTimeFormat('en-US', {
+    calendar: 'gregory',
+    numberingSystem: 'latn',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    timeZone,
+  }).formatToParts(new Date(value));
+  const part = (type: Intl.DateTimeFormatPartTypes) => parts.find((p) => p.type === type)?.value ?? '';
+  return `${part('year')}-${part('month')}-${part('day')}`;
 }

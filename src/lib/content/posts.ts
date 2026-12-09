@@ -32,6 +32,11 @@ export function getPostReadingTime(post: CollectionEntry<'blog'>): { words: numb
   return cached;
 }
 
+/** Localized reading-time label; reading-time's own `text` is always English ("3 min read"). */
+export function formatReadingTime(post: CollectionEntry<'blog'>, locale: string): string {
+  return t(locale, 'post.readingTime', { time: Math.max(1, Math.ceil(getPostReadingTime(post).minutes)) });
+}
+
 /** AI 摘要数据类型 */
 type SummariesData = Record<string, { title: string; summary: string }>;
 

@@ -120,6 +120,17 @@ try {
   assert.ok(!html.includes('PROTECTED BODY MUST NEVER BE PUBLISHED IN PLAINTEXT'));
   await assert.rejects(readFile('dist/post/protected-review.md'));
   await assert.rejects(readFile('dist/post/private-draft/index.html'));
+  // Posts are shared as articles; only real artwork gets a large card, the square avatar fallback a small one.
+  const manualHtml = await readFile('dist/post/manual-cover-review/index.html', 'utf8');
+  assert.match(manualHtml, /property="og:type" content="article"/);
+  assert.match(manualHtml, /property="article:published_time" content="\d{4}-\d{2}-\d{2}"/);
+  assert.match(manualHtml, /name="twitter:card" content="summary_large_image"/);
+  const aboutHtml = await readFile('dist/about/index.html', 'utf8');
+  assert.match(aboutHtml, /property="og:type" content="website"/);
+  assert.match(aboutHtml, /name="twitter:card" content="summary"/);
+  // Markdown pages publish their own frontmatter description.
+  const aboutDescription = (await readFile('src/pages/about.md', 'utf8')).match(/^description: "(.*)"$/m)?.[1];
+  assert.ok(aboutDescription && aboutHtml.includes(`<meta name="description" content="${aboutDescription}"`));
   const preview = start('pnpm', ['preview', '--host', '127.0.0.1', '--port', '4333'], {
     env: {
       ...env,
@@ -215,6 +226,20 @@ try {
     await page.reload({ waitUntil: 'networkidle' });
     await expect(poolCard.locator('.post-cover-image')).toHaveAttribute('src', assignedPoolCover);
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1), false);
+    // Untagged cards must not print the tag count ("0"), and the Chinese list shows a Chinese reading time.
+    const cardText = await page.locator('.post-item-card').evaluateAll((cards) =>
+      cards.map((card) => {
+        const walker = document.createTreeWalker(card, NodeFilter.SHOW_TEXT);
+        const texts = [];
+        for (let node = walker.nextNode(); node; node = walker.nextNode()) texts.push(node.textContent.trim());
+        return texts;
+      }),
+    );
+    assert.ok(
+      cardText.every((texts) => !texts.includes('0')),
+      JSON.stringify(cardText),
+    );
+    assert.ok(cardText.flat().every((text) => !text.includes('min read')));
     const reviewLink = workCard.locator('a:has(h2)');
     await reviewLink.focus();
     await reviewLink.press('Enter');
