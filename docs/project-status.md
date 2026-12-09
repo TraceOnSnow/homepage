@@ -6,6 +6,10 @@
 
 运维入口见 [部署源码说明](../deploy/server/README.md)。Docker 本地仅保留运行版和一个兼容回退版；本次只整理文档及缓存，不切换应用版本。下面是有日期的历史交付，旧“待部署/待接通”不代表当前状态，不据此重跑迁移或安装。
 
+## 主站依赖安全升级：Astro 7.4.1 与 sharp 0.35（2026-12-09，America/Chicago）
+
+作品封面缓存（`src/lib/library/cover-cache.ts`）在每次发布构建时，会在生产主机上下载第三方封面图并用 sharp 解码。原来的 sharp 0.34.5 带有 libheif、libvips、librsvg 漏洞，Astro 7.1.3 也有对应的 AVIF 远程代码执行公告（GHSA-26w7-cxv4-gfx2）。上游 Koharu 7.8.1 仍停在 Astro 7.1.3，所以本地自行升级：astro 7.4.1、@astrojs/markdown-remark 7.3.3、@astrojs/node 11.1.15、sharp 0.35.6（libheif 1.23.7、librsvg 2.63.4），engines 改为 Node ≥22.22.0。Astro 7.4.2 起要求 Node ≥22.23.4，CLI 在生产主机的 Node 22.22.2 上会拒绝运行，所以暂停在 7.4.1。其余漏洞依赖在原有版本范围内刷新（锁文件不留 overrides）；后台只更新了开发期的 cross-spawn、minimatch，Payload、Next 版本和表结构都没变，没有迁移。审计结果：主站加 cms 从 critical 7 / high 166 降到 critical 1 / high 31（剩下的是没有修复版本、需要跨大版本或只在开发期使用的项，生产构建路径上已没有 critical）；后台从 critical 1 降到 0。本地 Biome 通过，432 项单元测试和 129 项编辑器测试通过，主机上 `astro --version` 正常；完整构建和浏览器流程交给 CI。7.4.0 起 `glob()` 不再吞掉 remark/rehype 错误，首次生产发布时要检查构建日志。
+
 ## 后台安全升级：Next.js 与 Payload（2026-11-28，Asia/Shanghai）
 
 `npm audit --omit=dev` 显示后台所用 Next.js 16.3.7 有两个未登录远程代码执行漏洞（图片优化接口处理 SVG、`use cache` 返回类型化数组），以及 SSRF、缓存投毒等问题，修复版本为 16.4.6。`/_next/` 经 Nginx 反代到 Payload，图片优化接口可从公网访问，后台本身不使用它。本次把 `services/payload` 升级到 Payload 3.94.2（要求 Next ≥16.4.5、React ~19.2.9）、Next 16.4.6、React 19.2.9、undici 7.30.1；原先只针对 payload 子树的 undici override 改为全局沿用根版本（`"undici": "$undici"`），按原 pin 增量安装会被锁文件卡住，所以锁文件用项目声明的 npm 11.19.0 重新生成。没有字段或迁移变化。验证：本机 typecheck、lint、51 项单元测试、13 项集成测试（临时 SQLite/媒体目录）通过，迁移检查通过；完整 `next build` 与浏览器流程交给 CI。同时把直接依赖 fast-xml-parser 升到 5.12.1（BGG 资料解析的低危 CPU 问题）。升级后后台 audit 仍有：happy-dom 高危（经 `@payloadcms/richtext-lexical` 的 HTML 转换引入，上游最新版仍未修复，只处理管理员自己的内容），以及 drizzle-kit/esbuild 等迁移工具链的中危项（不在运行时对外）。上线仍走原部署器。
