@@ -405,7 +405,6 @@ export const uiStrings = {
 
   // ── Tag Component ───────────────────────────────────────────
   'tag.expandAll': '모두 보기',
-  'tag.viewTagPosts': '「{tag}」 태그의 게시물 {count}개 보기',
 
   // ── Audio Player ────────────────────────────────────────────
   'audio.loading': '재생 목록 불러오는 중…',

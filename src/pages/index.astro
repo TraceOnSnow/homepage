@@ -3,18 +3,18 @@ import HomeSider from '@components/layout/HomeSider.astro';
 import PostList from '@components/post/PostList.astro';
 import Cover from '@components/ui/cover/Cover.astro';
 import { CONTENT_PADDING, PAGINATION } from '@constants/layout';
-import { seoConfig } from '@constants/site-config';
-// import { siteConfig } from '@constants/site-config';
+import { seoConfig, siteConfig, socialConfig } from '@constants/site-config';
 import Layout from '@layouts/Layout.astro';
 import TwoColumnLayout from '@layouts/TwoColumnLayout.astro';
 import { getHomePagePosts } from '@lib/content';
 import { toPostCardDataList } from '@lib/content/transforms';
+import { buildSiteGraph, serializeJsonLd } from '@lib/seo/structured-data';
 import { pagedPath } from '@lib/url';
 import type { Page } from 'astro';
 import type { BlogPost } from 'types/blog';
 // import CategoryCards from '@/components/post/CategoryCards.astro';
 import Divider from '@/components/ui/divider';
-import { defaultLocale, localizedPath, t } from '@/i18n';
+import { defaultLocale, getHtmlLang, localizedPath, t } from '@/i18n';
 
 interface Props {
   locale?: string;
@@ -54,9 +54,25 @@ const page: Page<BlogPost> = {
     last: pagedPath(postsBaseUrl, Math.ceil(totalRegularPosts / pageSize)),
   },
 };
+
+// WebSite + Person structured data, from site.yaml (keywords only when configured).
+const siteGraph = buildSiteGraph(
+  {
+    site: Astro.site ?? siteConfig.site,
+    name: siteConfig.title,
+    alternateName: siteConfig.alternate,
+    description: siteConfig.description,
+    keywords: siteConfig.keywords,
+    author: siteConfig.author ?? siteConfig.name,
+    image: siteConfig.avatar,
+    sameAs: Object.values(socialConfig).map((platform) => platform?.url),
+  },
+  getHtmlLang(locale),
+);
 ---
 
 <Layout locale={locale} title={seoConfig.title}>
+  <script is:inline slot="head" type="application/ld+json" set:html={serializeJsonLd(siteGraph)} />
   <TwoColumnLayout>
     <Cover slot="cover" />
     <HomeSider slot="sider" />

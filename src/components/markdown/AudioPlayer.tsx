@@ -118,9 +118,11 @@ export function AudioPlayer({ element }: AudioPlayerProps) {
     [player.play],
   );
 
+  // Each state gets its own key: reusing the loading box would animate its padding away
+  // (`transition: all`) and slide the rendered player up after it appears.
   if (loading) {
     return (
-      <div className="audio-player audio-player-loading">
+      <div key="loading" className="audio-player audio-player-loading">
         <div className="audio-player-spinner" />
         <span>{t('audio.loading')}</span>
       </div>
@@ -129,7 +131,7 @@ export function AudioPlayer({ element }: AudioPlayerProps) {
 
   if (error) {
     return (
-      <div className="audio-player audio-player-error">
+      <div key="error" className="audio-player audio-player-error">
         <span>{t('audio.loadError', { error })}</span>
         <button type="button" className="audio-player-btn" onClick={() => setRetryCount((c) => c + 1)}>
           {t('audio.retry')}
@@ -140,14 +142,14 @@ export function AudioPlayer({ element }: AudioPlayerProps) {
 
   if (tracks.length === 0) {
     return (
-      <div className="audio-player audio-player-empty">
+      <div key="empty" className="audio-player audio-player-empty">
         <span>{t('audio.empty')}</span>
       </div>
     );
   }
 
   return (
-    <div className="audio-player not-prose">
+    <div key="player" className="audio-player not-prose">
       <PlayerPreview track={currentTrack} playing={player.state.playing} timeStore={player.timeStore} />
       <MediaControls
         playing={player.state.playing}

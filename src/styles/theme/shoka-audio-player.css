@@ -18,6 +18,25 @@
   background: linear-gradient(135deg, var(--player-bg) 0%, hsl(var(--muted) / 0.3) 100%);
 }
 
+/*
+ * Reserve the full player while the static placeholder is empty or still resolving its
+ * playlist, so the page below does not move when it renders (music page CLS 0.215 on phones).
+ * Heights are the rendered player with tabs, a full song list and lyrics, measured at 16px:
+ * 657px (row preview, >600px) and 759px (stacked preview, <=600px). The 2em margin stands in
+ * for the player's own margin, which collapses through this box once it renders. When the
+ * player, an error or an empty state renders, the reservation drops and nothing else changes.
+ */
+[data-audio-player]:not(:has(.audio-player:not(.audio-player-loading))) {
+  margin: 2em 0;
+  min-height: 657px;
+}
+
+@media (max-width: 600px) {
+  [data-audio-player]:not(:has(.audio-player:not(.audio-player-loading))) {
+    min-height: 759px;
+  }
+}
+
 .audio-player-spinner {
   width: 20px;
   height: 20px;

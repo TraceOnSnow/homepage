@@ -37,9 +37,7 @@ const earlier = projects.filter((project) => !project.featured);
             {project.cover ? (
               <img src={project.cover} alt={project.coverAlt ?? ''} width="1024" height="640" loading="lazy" decoding="async" />
             ) : (
-              <span class="flex size-full items-center justify-center px-5 text-center font-semibold font-mono text-muted-foreground text-xl" aria-hidden="true">
-                {project.title.slice(0, 2).toUpperCase()}
-              </span>
+              <span class="project-initials flex size-full items-center justify-center px-5 text-center font-semibold font-mono text-muted-foreground text-xl" aria-hidden="true" data-initials={project.title.slice(0, 2).toUpperCase()}></span>
             )}
           </div>
         </a>
@@ -97,9 +95,7 @@ const earlier = projects.filter((project) => !project.featured);
                 {project.cover ? (
                   <img src={project.cover} alt={project.coverAlt ?? ''} width="1024" height="640" loading="lazy" decoding="async" />
                 ) : (
-                  <span class="flex size-full items-center justify-center px-5 text-center font-semibold font-mono text-muted-foreground text-xl" aria-hidden="true">
-                    {project.title.slice(0, 2).toUpperCase()}
-                  </span>
+                  <span class="project-initials flex size-full items-center justify-center px-5 text-center font-semibold font-mono text-muted-foreground text-xl" aria-hidden="true" data-initials={project.title.slice(0, 2).toUpperCase()}></span>
                 )}
               </div>
               <h3 class="bangumi-title break-words" title={project.title}>{project.title}</h3>
@@ -114,6 +110,11 @@ const earlier = projects.filter((project) => !project.featured);
 </section>
 
 <style>
+  /* Decorative stand-in for a missing cover, drawn by CSS so it is not read as part of the link's label. */
+  .project-initials::before {
+    content: attr(data-initials);
+  }
+
   .project-feature {
     display: grid;
     grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
