@@ -49,6 +49,10 @@ async function recentlyFailed(file: string, now: number): Promise<boolean> {
   }
 }
 
+function errorMessage(error: unknown): string {
+  return error instanceof Error ? error.message : String(error);
+}
+
 async function download(url: string, fetcher: typeof fetch): Promise<Buffer> {
   const response = await fetcher(url, {
     headers: { Accept: 'image/*', 'User-Agent': 'Mozilla/5.0 (compatible; site-cover-cache)' },
@@ -110,8 +114,19 @@ export async function prepareCoverCache(options: {
       }
       const file = coverFile(url);
       const target = path.join(directory, file);
+      let body: Buffer;
       try {
-        const image = await transform(await download(url, fetcher));
+        body = await download(url, fetcher);
+      } catch (error) {
+        // Only download failures (network, HTTP status, content type, size) wait a day before retrying.
+        failed += 1;
+        const reason = errorMessage(error);
+        await fs.writeFile(`${target}.fail`, `${url}\n${reason}\n`);
+        log(`cover not cached (${new URL(url).host}): ${reason}`);
+        continue;
+      }
+      try {
+        const image = await transform(body);
         const temporary = `${target}.${process.pid}.tmp`;
         await fs.writeFile(temporary, image);
         await fs.rename(temporary, target);
@@ -119,10 +134,10 @@ export async function prepareCoverCache(options: {
         manifest[url] = file;
         fetched += 1;
       } catch (error) {
+        // Conversion or local write errors can come from this build's code or environment (on 2026-11-20 a
+        // closed Vite module runner failed all 531 covers). No marker, so the next build retries them.
         failed += 1;
-        const reason = error instanceof Error ? error.message : String(error);
-        await fs.writeFile(`${target}.fail`, `${url}\n${reason}\n`);
-        log(`cover not cached (${new URL(url).host}): ${reason}`);
+        log(`cover not converted, will retry next build (${new URL(url).host}): ${errorMessage(error)}`);
       }
     }
   }

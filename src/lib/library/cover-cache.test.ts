@@ -76,6 +76,61 @@ test('failures keep the original URL and are not retried within a day', async ()
   assert.equal(later.failed, 1);
 });
 
+test('conversion errors are not marked as failed downloads, so the next build retries them', async () => {
+  const directory = await tempDir();
+  const url = 'https://img.example.test/ok.png';
+  const body = await png(20, 30);
+  const calls: string[] = [];
+  const fetcher = imageFetcher(
+    { [url]: () => new Response(new Uint8Array(body), { headers: { 'content-type': 'image/png' } }) },
+    calls,
+  );
+  const logs: string[] = [];
+  const broken = await prepareCoverCache({
+    urls: [url],
+    directory,
+    fetcher,
+    log: (message) => logs.push(message),
+    transform: async () => {
+      throw new Error('Vite module runner has been closed');
+    },
+  });
+  assert.equal(broken.failed, 1);
+  assert.deepEqual(broken.manifest, {});
+  assert.match(logs[0], /not converted, will retry next build/);
+  await assert.rejects(fs.access(path.join(directory, `${coverFile(url)}.fail`)));
+
+  // Same day, conversion works again: the cover is fetched and cached right away.
+  const fixed = await prepareCoverCache({ urls: [url], directory, fetcher });
+  assert.equal(fixed.fetched, 1);
+  assert.deepEqual(fixed.manifest, { [url]: coverFile(url) });
+  assert.equal(calls.length, 2);
+});
+
+test('a conversion error leaves an earlier download-failure marker in place', async () => {
+  const directory = await tempDir();
+  const url = 'https://img.example.test/flaky.png';
+  const marker = path.join(directory, `${coverFile(url)}.fail`);
+  await fs.writeFile(marker, `${url}\nfetch failed\n`);
+  const old = new Date(Date.now() - 25 * 60 * 60 * 1000);
+  await fs.utimes(marker, old, old);
+  const body = await png(20, 30);
+  const fetcher = imageFetcher({
+    [url]: () => new Response(new Uint8Array(body), { headers: { 'content-type': 'image/png' } }),
+  });
+  const result = await prepareCoverCache({
+    urls: [url],
+    directory,
+    fetcher,
+    transform: async () => {
+      throw new Error('broken converter');
+    },
+  });
+  assert.equal(result.failed, 1);
+  // The old marker is neither refreshed nor removed, so the URL stays eligible for the next build.
+  assert.equal((await fs.stat(marker)).mtimeMs, old.getTime());
+});
+
 test('stops starting downloads after the time budget', async () => {
   const directory = await tempDir();
   const body = await png(20, 30);
