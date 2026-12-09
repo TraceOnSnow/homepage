@@ -175,3 +175,66 @@ test('云 ships only when set: true shows the cloud, false or missing leaves the
   assert.equal('cloud' in requireWork(work), false);
   assert.throws(() => publicLibraryWork({ ...work, cloud: 'yes' }, base), /invalid public Work/);
 });
+
+test('cards of a shared article link to their own sections; a single-Work article keeps its top link', () => {
+  const headings = [
+    { depth: 1, slug: 'soc', text: '那些年我们一起玩过的SOC' },
+    { depth: 2, slug: '方舟生存进化', text: '方舟：生存进化' },
+    { depth: 2, slug: '英灵神殿', text: '英灵神殿' },
+  ];
+  const ark = requireWork({ ...work, id: 1, slug: 'ark', title: '方舟: 生存进化', article: 7 });
+  const valheim = requireWork({ ...work, id: 2, slug: 'valheim', title: 'Valheim', aliases: ['英灵神殿'], article: 7 });
+  const rust = requireWork({ ...work, id: 3, slug: 'rust', title: 'Rust', note: '只玩了一晚', article: 7 });
+  const palworld = requireWork({ ...work, id: 4, slug: 'palworld', title: '幻兽帕鲁', article: 8 });
+  const missing: unknown[] = [];
+  const linked = attachArticles(
+    [ark, valheim, rust, palworld],
+    [
+      { payloadId: 7, title: '那些年我们一起玩过的SOC', url: '/post/soc', headings },
+      {
+        payloadId: 8,
+        title: '幻兽帕鲁感想',
+        url: '/post/palworld',
+        headings: [{ depth: 2, slug: '幻兽帕鲁', text: '幻兽帕鲁' }],
+      },
+    ],
+    true,
+    (entry) => missing.push(entry),
+  );
+  assert.deepEqual(
+    linked.map((item) => item.articles[0].url),
+    [
+      `/post/soc#${encodeURIComponent('方舟生存进化')}`,
+      `/post/soc#${encodeURIComponent('英灵神殿')}`,
+      '/post/soc',
+      '/post/palworld',
+    ],
+  );
+  assert.deepEqual(missing, [{ work: 'Rust', article: '那些年我们一起玩过的SOC' }]);
+  // Aliases only help the build find a section; visitors never receive them.
+  assert.ok(linked.every((item) => !('aliases' in item)));
+  assert.equal(linked[1].articles[0].title, '那些年我们一起玩过的SOC');
+});
+
+test('section links need visible headings: drafts, unknown headings and Markdown-mode roundups', () => {
+  const first = requireWork({ ...work, id: 1, slug: 'first', title: 'First' });
+  const second = requireWork({ ...work, id: 2, slug: 'second', title: 'Second' });
+  const roundup = { title: 'Two games', url: '/post/two', works: ['first', 'second'] };
+  const headings = [
+    { depth: 2, slug: 'first', text: 'First' },
+    { depth: 2, slug: 'second', text: 'Second' },
+  ];
+  assert.deepEqual(
+    attachArticles([first, second], [{ ...roundup, headings }]).map((item) => item.articles[0].url),
+    ['/post/two#first', '/post/two#second'],
+  );
+  // Protected articles pass no headings, so their cards keep the plain link.
+  assert.deepEqual(
+    attachArticles([first, second], [roundup]).map((item) => item.articles[0].url),
+    ['/post/two', '/post/two'],
+  );
+  assert.deepEqual(
+    attachArticles([first, second], [{ ...roundup, headings, draft: true }]).map((item) => item.articles),
+    [[], []],
+  );
+});

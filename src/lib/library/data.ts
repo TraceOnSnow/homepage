@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { type ArticleHeading, findWorkHeading, withFragment } from './article-anchor';
 import { type ArticleLink, type LibraryWork, WORK_STATUSES, WORK_TYPES } from './types';
 
 const workSchema = z.object({
@@ -15,6 +16,7 @@ const workSchema = z.object({
   createdAt: z.string().nullish(),
   experiences: z.array(z.object({ startedOn: z.string().nullish(), endedOn: z.string().nullish() })).nullish(),
   note: z.string().nullish(),
+  aliases: z.array(z.string()).nullish(),
   article: z.union([z.number(), z.string(), z.object({ id: z.union([z.number(), z.string()]) })]).nullish(),
   coverUrl: z.string().nullish(),
   cover: z
@@ -78,6 +80,7 @@ export function publicLibraryWork(input: unknown, base: string): LibraryWork | u
     note: work.note || undefined,
     articles: [],
     articleId: typeof work.article === 'object' ? work.article?.id : (work.article ?? undefined),
+    ...(work.aliases?.length ? { aliases: work.aliases.filter((alias) => alias.trim()) } : {}),
   };
 }
 
@@ -136,10 +139,26 @@ export async function fetchLibraryWorks(base: string, fetcher: typeof fetch = fe
   throw new Error('Library exceeded the Payload pagination limit.');
 }
 
+export interface LibraryArticle extends ArticleLink {
+  works?: string[];
+  draft?: boolean;
+  payloadId?: number;
+  payloadIds?: number[];
+  /** Rendered section headings; absent for protected articles, whose headings are never exposed. */
+  headings?: ArticleHeading[];
+}
+
+/** A shared article whose section for a Work could not be found; the card links to the article top. */
+export interface MissingArticleSection {
+  work: string;
+  article: string;
+}
+
 export function attachArticles(
   works: LibraryWork[],
-  posts: Array<ArticleLink & { works?: string[]; draft?: boolean; payloadId?: number; payloadIds?: number[] }>,
+  posts: LibraryArticle[],
   payloadMode = false,
+  onMissingSection?: (missing: MissingArticleSection) => void,
 ): LibraryWork[] {
   const index = new Map<string, ArticleLink[]>();
   for (const post of posts) {
@@ -150,15 +169,35 @@ export function attachArticles(
       index.set(slug, articles);
     }
   }
-  return works.map((work) => {
+  const linked = works.map((work) => {
     const article = posts.find(
       (post) =>
         !post.draft &&
         [post.payloadId, ...(post.payloadIds ?? [])].some((id) => id !== undefined && String(id) === String(work.articleId)),
     );
+    const { aliases: _aliases, ...display } = work;
+    return {
+      ...display,
+      articles: article ? [{ title: article.title, url: article.url }] : payloadMode ? [] : (index.get(work.slug) ?? []),
+    };
+  });
+  // A Post linked by two or more Works is a roundup: each card goes to the section named after its Work.
+  // A Post with a single Work keeps linking to the top, exactly as before.
+  const readers = new Map<string, number>();
+  for (const work of linked) for (const article of work.articles) readers.set(article.url, (readers.get(article.url) ?? 0) + 1);
+  const headingsByUrl = new Map(posts.filter((post) => !post.draft).map((post) => [post.url, post.headings]));
+  return linked.map((work, position) => {
+    if (!work.articles.some((article) => (readers.get(article.url) ?? 0) > 1)) return work;
+    const names = { title: work.title, aliases: works[position].aliases };
     return {
       ...work,
-      articles: article ? [{ title: article.title, url: article.url }] : payloadMode ? [] : (index.get(work.slug) ?? []),
+      articles: work.articles.map((article) => {
+        if ((readers.get(article.url) ?? 0) < 2) return article;
+        const slug = findWorkHeading(names, headingsByUrl.get(article.url));
+        if (slug) return { ...article, url: withFragment(article.url, slug) };
+        onMissingSection?.({ work: work.title, article: article.title });
+        return article;
+      }),
     };
   });
 }

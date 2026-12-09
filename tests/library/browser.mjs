@@ -13,6 +13,7 @@ const payloadOrigin = 'http://127.0.0.1:3301';
 const origin = 'http://127.0.0.1:4331';
 const fixture = path.join(root, 'src/content/blog', `library-browser-${process.pid}.md`);
 const draft = path.join(root, 'src/content/blog', `library-draft-${process.pid}.md`);
+const roundup = path.join(root, 'src/content/blog', `library-roundup-${process.pid}.md`);
 const children = [];
 let browser;
 
@@ -101,6 +102,12 @@ try {
     draft,
     '---\ntitle: LIBRARY_DRAFT_SENTINEL\nlink: library-hidden-draft\ndate: 2026-10-13\ndraft: true\nworks: [library-test-game-0]\n---\n\nUnpublished.\n',
   );
+  // One article shared by two Works, one section per Work: each card links to its own heading.
+  const filler = Array.from({ length: 40 }, (_, index) => `Roundup paragraph ${index}.`).join('\n\n');
+  await writeFile(
+    roundup,
+    `---\ntitle: Library roundup article\nlink: library-roundup-article\ndate: 2026-10-12\nworks: [library-test-game-1, library-test-game-2]\n---\n\n${filler}\n\n## Library game 1\n\nSection for game 1.\n\n${filler}\n\n## Library game 2\n\nSection for game 2.\n\n${filler}\n`,
+  );
   await run('pnpm', ['build'], {
     env: { ...process.env, NODE_ENV: 'production', ASTRO_TELEMETRY_DISABLED: '1', PAYLOAD_URL: payloadOrigin },
   });
@@ -145,6 +152,30 @@ try {
       '/post/library-integration-article',
     );
     await expect(shelf.locator('[data-work-slug="library-test-game-1"] .bangumi-own-score')).toHaveText('★ 0/100');
+    await expect(
+      shelf.locator('[data-work-slug="library-test-game-1"]').getByRole('link', { name: 'Public note for game 1' }),
+    ).toHaveAttribute('href', '/post/library-roundup-article#library-game-1');
+    const sectionLink = shelf
+      .locator('[data-work-slug="library-test-game-2"]')
+      .getByRole('link', { name: 'Public note for game 2' });
+    await expect(sectionLink).toHaveAttribute('href', '/post/library-roundup-article#library-game-2');
+    await sectionLink.click();
+    await expect(page).toHaveURL(/\/post\/library-roundup-article\/?#library-game-2$/);
+    // The section heading lands in the upper half of the viewport, below the fixed header when it is shown.
+    await expect
+      .poll(() =>
+        page.evaluate(() => {
+          const heading = document.getElementById('library-game-2')?.getBoundingClientRect();
+          const header = document.getElementById('site-header')?.getBoundingClientRect();
+          if (!heading || !header) return 'missing';
+          return heading.top >= Math.max(0, header.bottom) - 1 && heading.top < innerHeight / 2
+            ? 'visible'
+            : `${heading.top}/${header.bottom}`;
+        }),
+      )
+      .toBe('visible');
+    await page.goto(`${origin}/library`, { waitUntil: 'domcontentloaded' });
+    await expect(shelf.locator('[data-work-slug]')).toHaveCount(24);
     await shelf.locator('[data-library-type="game"]').click();
     await expect(shelf.locator('[data-work-slug]')).toHaveCount(24);
     await shelf.getByRole('button', { name: '下一页', exact: true }).click();
@@ -196,5 +227,6 @@ try {
   for (const child of children.reverse()) await stop(child);
   await rm(fixture, { force: true });
   await rm(draft, { force: true });
+  await rm(roundup, { force: true });
   await rm(directory, { recursive: true, force: true });
 }
