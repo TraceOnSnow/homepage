@@ -218,7 +218,7 @@ if (post.data.description) {
       class={`shadow-box bg-gradient-start flex min-w-0 w-full max-w-full flex-col gap-2 overflow-x-clip ${CONTENT_PADDING.standard}`}
     >
       <!-- Breadcrumb Navigation -->
-      <nav class="text-muted-foreground flex items-center justify-between gap-2 text-sm">
+      <nav class="text-muted-foreground flex items-center justify-between gap-2 text-sm" aria-label={t(locale, 'breadcrumb.label')}>
         <div class="flex items-center gap-2">
           <div class="flex items-center gap-1">
             <!-- Home Icon and Link -->

@@ -15,7 +15,7 @@ import { Icon } from '@iconify/react';
 import { filterNavItems } from '@lib/utils';
 import { memo, useEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
-import { defaultLocale, localizedPath, resolveNavName, stripLocaleFromPath } from '@/i18n';
+import { defaultLocale, localizedPath, resolveNavName, stripLocaleFromPath, t } from '@/i18n';
 import DropdownNav from './DropdownNav';
 import LanguageSwitcher from './LanguageSwitcher';
 import { SearchTrigger } from './SearchTrigger';
@@ -149,6 +149,7 @@ const Navigator = memo(function Navigator({ currentPath, locale = defaultLocale 
       {/* Desktop navigation */}
       <nav
         ref={navRef}
+        aria-label={t(locale, 'nav.main')}
         className="relative isolate flex tablet:hidden grow items-center"
         onPointerLeave={() => setIntent(null)}
         onBlur={(event) => {

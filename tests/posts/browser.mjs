@@ -131,6 +131,15 @@ try {
   // Markdown pages publish their own frontmatter description.
   const aboutDescription = (await readFile('src/pages/about.md', 'utf8')).match(/^description: "(.*)"$/m)?.[1];
   assert.ok(aboutDescription && aboutHtml.includes(`<meta name="description" content="${aboutDescription}"`));
+  // Every navigation landmark is named, and the site header (logo included) is a banner landmark.
+  for (const file of ['dist/index.html', 'dist/posts/index.html', 'dist/post/native-review/index.html']) {
+    const built = await readFile(file, 'utf8');
+    const unnamed = [...built.matchAll(/<nav\b[^>]*>/g)]
+      .map(([tag]) => tag)
+      .filter((tag) => !/\saria-label(?:ledby)?=/.test(tag));
+    assert.deepEqual(unnamed, [], file);
+    assert.match(built, /<header\b[^>]*\sid="site-header"/, file);
+  }
   // Internal page links use the trailing-slash form their built pages declare as canonical.
   const isPageLink = (href) =>
     href.startsWith('/') &&

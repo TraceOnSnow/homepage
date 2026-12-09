@@ -19,7 +19,7 @@ const { alternate, title, showLogo } = siteConfig;
 const locale = getLocaleFromUrl(Astro.url.pathname);
 ---
 
-<div
+<header
   id="site-header"
   class={`shadow-text fixed tablet:backdrop-blur inset-x-0 top-0 z-30 gap-4 py-2.5 text-white select-none tablet:py-2 tablet:pl-3 tablet:pr-0 overflow-visible`}
 >
@@ -60,7 +60,7 @@ const locale = getLocaleFromUrl(Astro.url.pathname);
   </div>
   {christmasConfig.enabled && christmasConfig.features.christmasCoverDecoration && <ChristmasLights />}
   {christmasConfig.enabled && <ChristmasOrnamentToggle client:only="react" />}
-</div>
+</header>
 
 <!-- 移动端菜单按钮 -->
 <MenuIcon
