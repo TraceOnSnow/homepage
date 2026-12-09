@@ -14,7 +14,6 @@ import robotsTxt from 'astro-robots-txt';
 import rehypeAutolinkHeadings from 'rehype-autolink-headings';
 import rehypeKatex from 'rehype-katex';
 import rehypeSlug from 'rehype-slug';
-import remarkDirective from 'remark-directive';
 import remarkMath from 'remark-math';
 import Sonda from 'sonda/vite';
 import { loadEnv } from 'vite';
@@ -37,7 +36,7 @@ import { rehypeImagePlaceholder } from './src/lib/markdown/rehype-image-placehol
 import { rehypeShokaAttrs } from './src/lib/markdown/rehype-shoka-attrs.ts';
 import { remarkEncryptedDirective } from './src/lib/markdown/remark-encrypted-directive.ts';
 import { remarkLinkEmbed } from './src/lib/markdown/remark-link-embed.ts';
-import { remarkLiteralDirectives } from './src/lib/markdown/remark-literal-directives.ts';
+import { remarkContainerDirective, remarkLiteralDirectives } from './src/lib/markdown/remark-literal-directives.ts';
 import { remarkIns, remarkMark } from './src/lib/markdown/remark-shoka-effects.ts';
 import { remarkShokaPreprocess } from './src/lib/markdown/remark-shoka-preprocess.ts';
 import { remarkShokaRuby } from './src/lib/markdown/remark-shoka-ruby.ts';
@@ -191,11 +190,13 @@ if (contentConfig.enableShokaRuby) remarkPlugins.push(remarkShokaRuby);
 if (contentConfig.enableShokaEffects) {
   remarkPlugins.push(remarkIns, remarkMark);
 }
-// Encrypted block: remarkDirective is registered in BOTH places —
+// Encrypted block: container directive syntax is registered in BOTH places —
 // here for the main Astro pipeline (when remarkShokaPreprocess skips re-parse),
 // and inside remarkShokaPreprocess's re-parse pipeline (when it does re-parse).
+// Only `:::name` containers are parsed, so colon text such as 10:30 or foo:bar stays text;
+// remarkLiteralDirectives restores every container except :::encrypted as ordinary Markdown.
 if (contentConfig.enableEncryptedBlock) {
-  remarkPlugins.push(remarkDirective, remarkLiteralDirectives, remarkEncryptedDirective);
+  remarkPlugins.push(remarkContainerDirective, remarkLiteralDirectives, remarkEncryptedDirective);
 }
 // Link embed is always on (existing feature)
 remarkPlugins.push([

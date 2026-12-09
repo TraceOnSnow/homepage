@@ -16,8 +16,9 @@ let renderer: MarkdownRenderer;
 before(async () => {
   const markdown = astroConfig.markdown;
   assert.ok(markdown?.processor, 'astro.config.mjs must define markdown.processor');
+  type SharedOptions = Parameters<typeof markdown.processor.createRenderer>[0];
   renderer = await markdown.processor.createRenderer({
-    syntaxHighlight: markdown.syntaxHighlight,
+    syntaxHighlight: markdown.syntaxHighlight as SharedOptions['syntaxHighlight'],
     shikiConfig: markdown.shikiConfig,
   });
 });
