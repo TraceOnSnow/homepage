@@ -329,6 +329,72 @@ try {
   await expect(noScript.locator('.custom-content')).toContainText('Native note');
   assert.deepEqual(noScriptApiRequests, []);
   await noScript.close();
+  // The music player keeps the page below in place: its placeholder reserves the rendered height
+  // while the playlist is pending (held here), and nothing after it moves once the player renders.
+  const fixtureSongs = Array.from({ length: 12 }, (_, index) => ({
+    name: `Fixture song ${index + 1}`,
+    artist: 'Fixture artist',
+    url: 'https://163.hyc.moe/fixture.mp3',
+    pic: '',
+    lrc: '[00:00.00]First line\n[00:05.00]Second line\n[00:10.00]Third line',
+  }));
+  for (const width of [1440, 390]) {
+    const page = await browser.newPage({ viewport: { width, height: 900 } });
+    let releasePlaylist;
+    const playlistHeld = new Promise((resolve) => {
+      releasePlaylist = resolve;
+    });
+    let playlistRequested;
+    const requested = new Promise((resolve) => {
+      playlistRequested = resolve;
+    });
+    await page.route('https://163.hyc.moe/**', async (route) => {
+      if (!new URL(route.request().url()).searchParams.has('id')) return route.fulfill({ status: 404, body: '' });
+      playlistRequested();
+      await playlistHeld;
+      return route.fulfill({ contentType: 'application/json', body: JSON.stringify(fixtureSongs) });
+    });
+    await page.goto('http://127.0.0.1:4333/music/', { waitUntil: 'load' });
+    const placeholder = page.locator('[data-audio-player]');
+    await placeholder.scrollIntoViewIfNeeded();
+    await page.evaluate(() => document.fonts.ready);
+    const layout = () =>
+      placeholder.evaluate((element) => {
+        let ancestor = element;
+        // The first following element outside the content wrapper (scripts and islands take no space).
+        const isBlock = (node) => node && !['SCRIPT', 'ASTRO-ISLAND'].includes(node.tagName);
+        while (!isBlock(ancestor.nextElementSibling)) ancestor = ancestor.parentElement;
+        const player = element.querySelector('.audio-player:not(.audio-player-loading)');
+        return {
+          top: element.getBoundingClientRect().top + scrollY,
+          next: ancestor.nextElementSibling.getBoundingClientRect().top + scrollY,
+          player: player ? player.getBoundingClientRect().height : 0,
+          reserved: Number.parseFloat(getComputedStyle(element).minHeight),
+        };
+      });
+    const empty = await layout();
+    await requested;
+    await expect(placeholder.locator('.audio-player-loading')).toHaveCount(1);
+    const loading = await layout();
+    releasePlaylist();
+    await expect(placeholder.locator('.audio-player-lrc p')).toHaveCount(3);
+    assert.equal(empty.reserved, width > 600 ? 657 : 759, `${width}: ${JSON.stringify(empty)}`);
+    // Reserved height matches the rendered player (tabs, full song list, lyrics), so the content below never jumps.
+    await expect
+      .poll(async () => Math.abs((await layout()).player - empty.reserved) <= 2, {
+        message: `${width}: rendered player height should equal the ${empty.reserved}px reservation`,
+      })
+      .toBe(true);
+    const rendered = await layout();
+    assert.equal(rendered.reserved, 0, `${width}: reservation released`);
+    for (const state of [loading, rendered]) {
+      assert.ok(
+        Math.abs(state.top - empty.top) <= 1 && Math.abs(state.next - empty.next) <= 2,
+        `${width}: ${JSON.stringify({ empty, state })}`,
+      );
+    }
+    await page.close();
+  }
   await writeFile(snapshot, JSON.stringify({ works: [], posts: [] }));
   await run('pnpm', ['build'], {
     env: { ...env, CONTENT_SOURCE: 'payload', CONTENT_BUILD_SNAPSHOT: snapshot, PAYLOAD_URL: 'http://127.0.0.1:3399' },
