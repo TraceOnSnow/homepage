@@ -20,7 +20,7 @@ export async function GET(context: APIContext) {
     title: siteConfig.title,
     description: siteConfig.subtitle || 'No description',
     site,
-    trailingSlash: false,
+    trailingSlash: true,
     stylesheet: '/rss/feed.xsl', // https://docs.astro.build/en/recipes/rss/#adding-a-stylesheet
     items: posts.slice(0, 20).map((post: BlogPost) => {
       // 获取分类数组

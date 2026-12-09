@@ -1,7 +1,7 @@
 // Real import/migration -> frozen Payload snapshot -> native Astro -> static browser.
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
-import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { chromium, expect } from '@playwright/test';
@@ -131,6 +131,27 @@ try {
   // Markdown pages publish their own frontmatter description.
   const aboutDescription = (await readFile('src/pages/about.md', 'utf8')).match(/^description: "(.*)"$/m)?.[1];
   assert.ok(aboutDescription && aboutHtml.includes(`<meta name="description" content="${aboutDescription}"`));
+  // Internal page links use the trailing-slash form their built pages declare as canonical.
+  const isPageLink = (href) =>
+    href.startsWith('/') &&
+    !href.startsWith('//') &&
+    !/^\/(?:api|admin|library-mcp|pagefind|_astro)(?:\/|$)/.test(href) &&
+    !/\.[a-z0-9]+$/i.test(href.split(/[?#]/)[0]);
+  const slashless = new Map();
+  for (const entry of await readdir('dist', { recursive: true })) {
+    if (!entry.endsWith('.html')) continue;
+    const page = await readFile(path.join('dist', entry), 'utf8');
+    for (const [, href] of page.matchAll(/<a\b[^>]*?\shref=["']([^"']+)["']/g)) {
+      if (isPageLink(href) && !href.split(/[?#]/)[0].endsWith('/')) slashless.set(href, entry);
+    }
+  }
+  assert.deepEqual([...slashless].slice(0, 20), []);
+  const sitemap = await readFile('dist/sitemap-0.xml', 'utf8');
+  const sitemapUrls = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(([, loc]) => loc);
+  assert.ok(sitemapUrls.length > 0 && sitemapUrls.every((loc) => loc.endsWith('/')), JSON.stringify(sitemapUrls));
+  const feed = await readFile('dist/rss.xml', 'utf8');
+  const feedLinks = [...feed.matchAll(/<item>[\s\S]*?<link>([^<]+)<\/link>/g)].map(([, link]) => link);
+  assert.ok(feedLinks.length > 0 && feedLinks.every((link) => link.endsWith('/')), JSON.stringify(feedLinks));
   const preview = start('pnpm', ['preview', '--host', '127.0.0.1', '--port', '4333'], {
     env: {
       ...env,
@@ -250,7 +271,7 @@ try {
     await expect(fallback.getByRole('link', { name: 'Native Markdown review', exact: true })).toBeVisible();
     await expect(fallback.getByRole('link')).toHaveCount(1);
     const own = page.locator('[data-work-slug="own-reaction"]');
-    await expect(own.getByRole('link', { name: 'MY SHORT REACTION' })).toHaveAttribute('href', '/post/native-review');
+    await expect(own.getByRole('link', { name: 'MY SHORT REACTION' })).toHaveAttribute('href', '/post/native-review/');
     const draft = page.locator('[data-work-slug="draft-work"]');
     await expect(draft).toContainText('Draft article remains a gray note');
     await expect(draft.getByRole('link')).toHaveCount(0);

@@ -1,5 +1,6 @@
 ---
 import { Button } from '@components/ui/button';
+import { pagedPath, withTrailingSlash } from '@lib/url';
 import type { Page } from 'astro';
 import { FaChevronLeft, FaChevronRight } from 'react-icons/fa';
 import type { BlogPost } from 'types/blog';
@@ -20,17 +21,18 @@ const homeUrl = localizedPath('/', locale);
 const PAGE_BUTTON = 'size-10 rounded-full p-0 text-foreground/70 hover:bg-primary/10 hover:text-primary disabled:opacity-35';
 
 const getPageUrl = (pageNum: number) => {
-  if (isHomePage) {
-    return pageNum === 1 ? homeUrl : `${baseUrl}/${pageNum}`;
-  }
-  return pageNum === 1 ? baseUrl : `${baseUrl}/${pageNum}`;
+  if (pageNum !== 1) return pagedPath(baseUrl, pageNum);
+  return isHomePage ? homeUrl : withTrailingSlash(baseUrl);
 };
+// Astro's own prev/next follow `trailingSlash: 'ignore'`, i.e. come without the canonical slash.
+const prevUrl = page.url.prev && withTrailingSlash(page.url.prev);
+const nextUrl = page.url.next && withTrailingSlash(page.url.next);
 ---
 
 <nav class="paginator flex-center gap-1.5 font-bold" aria-label={t(locale, 'pagination.label')}>
   {
-    page.url.prev ? (
-      <a href={page.url.prev} aria-label={t(locale, 'pagination.prev')}>
+    prevUrl ? (
+      <a href={prevUrl} aria-label={t(locale, 'pagination.prev')}>
         <Button variant="ghost" className={PAGE_BUTTON}>
           <FaChevronLeft />
         </Button>
@@ -84,8 +86,8 @@ const getPageUrl = (pageNum: number) => {
     )
   }
   {
-    page.url.next ? (
-      <a href={page.url.next}>
+    nextUrl ? (
+      <a href={nextUrl}>
         <Button variant="ghost" className={PAGE_BUTTON}>
           <FaChevronRight aria-label={t(locale, 'pagination.next')} />
         </Button>

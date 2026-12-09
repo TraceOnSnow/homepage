@@ -69,7 +69,7 @@ try {
     await page.goto(base, { waitUntil: 'networkidle' });
     await expect(page.locator('[data-projects]')).toHaveCount(0);
     const articleLink = await openNav('文章');
-    await expect(articleLink).toHaveAttribute('href', '/posts');
+    await expect(articleLink).toHaveAttribute('href', '/posts/');
     await articleLink.click();
     await expect(page).toHaveURL(/\/posts\/?$/);
     await expect(page.locator('.post-item-card').first()).toBeVisible();

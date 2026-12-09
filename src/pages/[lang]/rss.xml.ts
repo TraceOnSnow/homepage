@@ -23,7 +23,7 @@ export async function GET(context: APIContext) {
     title: siteConfig.title,
     description: siteConfig.subtitle || 'No description',
     site,
-    trailingSlash: false,
+    trailingSlash: true,
     customData: `<language>${getHtmlLang(lang)}</language>`,
     stylesheet: '/rss/feed.xsl',
     items: posts.slice(0, 20).map((post: BlogPost) => {
