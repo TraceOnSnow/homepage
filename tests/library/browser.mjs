@@ -154,11 +154,11 @@ try {
     await expect(shelf.locator('[data-work-slug="library-test-game-1"] .bangumi-own-score')).toHaveText('★ 0/100');
     await expect(
       shelf.locator('[data-work-slug="library-test-game-1"]').getByRole('link', { name: 'Public note for game 1' }),
-    ).toHaveAttribute('href', '/post/library-roundup-article#library-game-1');
+    ).toHaveAttribute('href', '/post/library-roundup-article/#library-game-1');
     const sectionLink = shelf
       .locator('[data-work-slug="library-test-game-2"]')
       .getByRole('link', { name: 'Public note for game 2' });
-    await expect(sectionLink).toHaveAttribute('href', '/post/library-roundup-article#library-game-2');
+    await expect(sectionLink).toHaveAttribute('href', '/post/library-roundup-article/#library-game-2');
     await sectionLink.click();
     await expect(page).toHaveURL(/\/post\/library-roundup-article\/?#library-game-2$/);
     // The section heading lands in the upper half of the viewport, below the fixed header when it is shown.
