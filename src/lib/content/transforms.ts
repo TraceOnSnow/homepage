@@ -10,7 +10,7 @@ import type { BlogPost, PostCardMark } from '@/types/blog';
 import { colophonItemsAt } from './colophon';
 import { getPostLocale, getPostSlug } from './locale';
 import { getPostColophon } from './post-colophon';
-import { getPostDescriptionWithSummary, getPostLastCategory, getPostReadingTime } from './posts';
+import { formatReadingTime, getPostDescriptionWithSummary, getPostLastCategory, getPostReadingTime } from './posts';
 
 /**
  * Fields that can be extracted from BlogPost.
@@ -60,7 +60,7 @@ const fieldExtractors: { [K in keyof PostFieldMap]: (post: BlogPost, locale: str
   categoryName: (p) => getPostLastCategory(p).name || undefined,
   description: (p, locale) => getPostDescriptionWithSummary(p, locale),
   wordCount: (p) => getPostReadingTime(p).words,
-  readingTime: (p) => getPostReadingTime(p).text,
+  readingTime: (p, locale) => formatReadingTime(p, locale),
   postLocale: (p) => getPostLocale(p),
   cardMarks: (p, locale) => colophonItemsAt(getPostColophon(p, locale), 'card').map(({ icon, label }) => ({ icon, label })),
 };
