@@ -171,6 +171,12 @@ try {
   const feed = await readFile('dist/rss.xml', 'utf8');
   const feedLinks = [...feed.matchAll(/<item>[\s\S]*?<link>([^<]+)<\/link>/g)].map(([, link]) => link);
   assert.ok(feedLinks.length > 0 && feedLinks.every((link) => link.endsWith('/')), JSON.stringify(feedLinks));
+  // The feed names its language and address, and its content links resolve outside the site.
+  assert.match(feed, /<language>zh-CN<\/language>/);
+  assert.match(feed, /<atom:link href="https?:\/\/[^"]+\/rss\.xml" rel="self" type="application\/rss\+xml"\/>/);
+  const feedItems = feed.match(/<item>[\s\S]*?<\/item>/g) ?? [];
+  assert.ok(feedItems.every((item) => !/(?:href|src)=(?:"|&quot;)[#/](?!\/)/.test(item)));
+  assert.match(await readFile('dist/en/rss.xml', 'utf8'), /<atom:link href="https?:\/\/[^"]+\/en\/rss\.xml" rel="self"/);
   const preview = start('pnpm', ['preview', '--host', '127.0.0.1', '--port', '4333'], {
     env: {
       ...env,

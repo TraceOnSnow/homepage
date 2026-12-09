@@ -4,9 +4,10 @@ import { siteConfig } from '@constants/site-config';
 import { getCategoryArr, getPostSlug, getSortedPosts } from '@lib/content';
 import { encodeSlug } from '@lib/route';
 import { buildRssItemFields } from '@lib/rss-utils';
+import { ATOM_NAMESPACE, feedChannelData } from '@lib/seo/feed';
 import type { APIContext } from 'astro';
 import type { BlogPost } from 'types/blog';
-import { defaultLocale } from '@/i18n';
+import { defaultLocale, getHtmlLang, localizedPath } from '@/i18n';
 
 export async function GET(context: APIContext) {
   const posts = await getSortedPosts(defaultLocale);
@@ -21,6 +22,11 @@ export async function GET(context: APIContext) {
     description: siteConfig.subtitle || 'No description',
     site,
     trailingSlash: true,
+    xmlns: { atom: ATOM_NAMESPACE },
+    customData: feedChannelData({
+      language: getHtmlLang(defaultLocale),
+      selfUrl: new URL(localizedPath('/rss.xml', defaultLocale), site).href,
+    }),
     stylesheet: '/rss/feed.xsl', // https://docs.astro.build/en/recipes/rss/#adding-a-stylesheet
     items: posts.slice(0, 20).map((post: BlogPost) => {
       // 获取分类数组
@@ -35,8 +41,8 @@ export async function GET(context: APIContext) {
       ];
 
       const postSlug = getPostSlug(post);
-      const postLink = `/post/${encodeSlug(postSlug)}`;
-      const { title, description, content } = buildRssItemFields(post, defaultLocale);
+      const postLink = localizedPath(`/post/${encodeSlug(postSlug)}`, defaultLocale);
+      const { title, description, content } = buildRssItemFields(post, defaultLocale, new URL(postLink, site).href);
 
       return {
         title,
