@@ -23,12 +23,9 @@ site:
   defaultOgImage: /img/traceonsnow-avatar.png # 默认 Open Graph 图片
   startYear: 2026 # 建站年份
   timezone: Asia/Shanghai # 时区配置 (IANA 格式)，用于日期显示和处理
-  keywords: # SEO 关键词 (全局)
-    - 博客
-    - Astro
-    - 技术
-    - 前端
-    # 请根据你的网站内容添加关键词
+  # SEO 关键词（全局）：用于没有自己关键词的页面的 <meta name="keywords"> 和首页 WebSite 结构化数据。
+  # 留空则不输出。文章只用自己的 keywords / 标签 / 分类，不混入这里的词。
+  keywords: []
   # breadcrumbHome: 首页  # 面包屑导航中首页的显示名称（默认: '首页'）
   # icp:                         # ICP 备案号（可自定义链接）
   #   text: "粤ICP备xxxxxxxxxx号"

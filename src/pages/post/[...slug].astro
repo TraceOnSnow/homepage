@@ -33,10 +33,11 @@ import { toPostRef } from '@lib/content/transforms';
 import { formatForSeo } from '@lib/date';
 import { encodeSlug } from '@lib/route';
 import { getOgImageUrl } from '@lib/seo/og-image';
+import { buildBlogPosting, postKeywords, serializeJsonLd } from '@lib/seo/structured-data';
 import { Icon } from 'astro-icon/components';
 import { Comment } from '@/components/comment';
 import PostMarkdownActions from '@/components/post/PostMarkdownActions';
-import { defaultLocale, getLocaleLabel, localizedPath, t } from '@/i18n';
+import { defaultLocale, getHtmlLang, getLocaleLabel, localizedPath, t } from '@/i18n';
 import { extractTextFromMarkdown } from '@/lib/sanitize';
 import { postRoute } from '../_shared/routes';
 
@@ -69,7 +70,7 @@ const { Content } = await render(post);
 const adjacent = await getAdjacentSeriesPosts(post, locale);
 const prevPost = adjacent.prevPost ? toPostRef(adjacent.prevPost) : null;
 const nextPost = adjacent.nextPost ? toPostRef(adjacent.nextPost) : null;
-const { title, categories = [], tags = [], date, math: postMath, keywords: postKeywords = [] } = post?.data ?? {};
+const { title, categories = [], tags = [], date, math: postMath, keywords: frontmatterKeywords = [] } = post?.data ?? {};
 // KaTeX CSS: only load when global enableMath is on AND post hasn't opted out.
 // When enableMath is false globally, rehype-katex is not in the pipeline, so no math is rendered.
 const hasMath = defaultContentConfig.enableMath && postMath !== false;
@@ -80,27 +81,23 @@ const finalDescription = getPostDescription(post, locale);
 // OGP image for BlogPosting schema (uses same fallback chain as Layout)
 const ogImage = getOgImageUrl(post?.data.cover, Astro.site);
 
-const categoryKeywords = categories?.length ? categories.flat() : [];
-const postKw = postKeywords?.length ? postKeywords : [...tags, ...categoryKeywords];
-const keywords = [...new Set([...postKw, ...(siteConfig.keywords ?? [])])] as string[];
-const jsonLd = {
-  '@context': 'https://schema.org',
-  '@type': 'BlogPosting',
+// Keywords come from the post itself (frontmatter keywords, else tags and categories); none when it has none.
+const keywords = postKeywords({ keywords: frontmatterKeywords, tags, categories });
+const categoryArr = getCategoryArr(categories?.[0]);
+const jsonLd = buildBlogPosting({
+  site: Astro.site ?? siteConfig.site,
+  author: siteConfig.author ?? siteConfig.name,
+  // The canonical page: a fallback copy under another locale defers to the original.
+  url: canonicalUrl ?? Astro.url.href,
   headline: title,
   description: finalDescription,
-  keywords,
-  author: {
-    '@type': 'Person',
-    name: siteConfig.author ?? siteConfig.name,
-    url: Astro.site,
-  },
   datePublished: formatForSeo(date),
   ...(post.data.updated && { dateModified: formatForSeo(post.data.updated) }),
-  ...(ogImage && { image: ogImage }),
-  mainEntityOfPage: Astro.url.href,
-};
-
-const categoryArr = getCategoryArr(categories?.[0]);
+  image: ogImage,
+  keywords,
+  section: categoryArr?.length ? translateCategoryName(categoryArr[0], locale) : undefined,
+  inLanguage: getHtmlLang(postLocale),
+});
 const categoryStr = categoryArr?.length ? ` | ${categoryArr.map((c) => translateCategoryName(c, locale)).join(' / ')}` : '';
 
 // Generate breadcrumb data for categories (translated for current locale)
@@ -208,8 +205,8 @@ if (post.data.description) {
     },
   }}
 >
-  <script is:inline slot="head" type="application/ld+json" set:html={JSON.stringify(jsonLd)} />
-  <script is:inline slot="head" type="application/ld+json" set:html={JSON.stringify(breadcrumbJsonLd)} />
+  <script is:inline slot="head" type="application/ld+json" set:html={serializeJsonLd(jsonLd)} />
+  <script is:inline slot="head" type="application/ld+json" set:html={serializeJsonLd(breadcrumbJsonLd)} />
   {hasMath && <link slot="head" rel="stylesheet" href="/katex/katex.min.css" />}
   <TwoColumnLayout post={post}>
     <Cover slot="cover" data={post} />

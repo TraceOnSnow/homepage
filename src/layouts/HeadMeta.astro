@@ -19,6 +19,7 @@ import {
 } from '@lib/responsive-image';
 import { getHreflangLocales, matchTrailingSlash } from '@lib/seo/locale-alternates';
 import { getOgImageUrl } from '@lib/seo/og-image';
+import { cleanKeywords } from '@lib/seo/structured-data';
 import { SEO } from 'astro-seo';
 import { defaultLocale, getAlternateUrl, getHtmlLang, isI18nEnabled, localeList, localizedPath } from '@/i18n';
 
@@ -41,7 +42,8 @@ const ogType = openGraph?.type ?? 'website';
 // The fallback avatar is square: a large-image card would crop it, so only real artwork gets one.
 const twitterCard = ogImage && ogImage !== resolveAbsoluteUrl(siteConfig.avatar) ? 'summary_large_image' : 'summary';
 
-const keywords = meta.keywords || siteConfig.keywords || [siteConfig.title];
+// Page keywords, else the configured site keywords; nothing when neither is set (no placeholder fallback).
+const keywords = cleanKeywords(meta.keywords ?? siteConfig.keywords);
 const rssFeeds = meta.rssFeeds ?? [
   { href: new URL(localizedPath('/rss.xml', locale), Astro.site).href, title: siteConfig.title },
 ];
@@ -115,7 +117,7 @@ const portraitHero =
   }}
 />
 {/* astro-seo 暂不支持管理 keywords */}
-<meta name="keywords" content={keywords.join(', ')} />
+{keywords.length > 0 && <meta name="keywords" content={keywords.join(', ')} />}
 {robots && <meta name="robots" content={robots} />}
 
 {rssFeeds.map((feed) => (

@@ -132,6 +132,47 @@ try {
   // Markdown pages publish their own frontmatter description.
   const aboutDescription = (await readFile('src/pages/about.md', 'utf8')).match(/^description: "(.*)"$/m)?.[1];
   assert.ok(aboutDescription && aboutHtml.includes(`<meta name="description" content="${aboutDescription}"`));
+  // Structured data comes from real data: no theme placeholder keywords, absolute URLs, ISO dates.
+  const jsonLd = (html) =>
+    [...html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)].map(([, json]) => JSON.parse(json));
+  const nodes = (html) => jsonLd(html).flatMap((data) => data['@graph'] ?? [data]);
+  const placeholderKeywords = /博客|Astro|前端/;
+  const homeHtml = await readFile('dist/index.html', 'utf8');
+  const homeNodes = nodes(homeHtml);
+  const website = homeNodes.find((node) => node['@type'] === 'WebSite');
+  const person = homeNodes.find((node) => node['@type'] === 'Person');
+  assert.ok(website && person, JSON.stringify(homeNodes));
+  assert.match(website.url, /^https?:\/\/[^/]+\/$/);
+  assert.ok(website.name && website.inLanguage && website.publisher['@id'] === person['@id'], JSON.stringify(website));
+  assert.ok(person.name && /^https?:\/\//.test(person.url) && /^https?:\/\//.test(person.image), JSON.stringify(person));
+  assert.ok(
+    (person.sameAs ?? []).every((url) => /^https?:\/\//.test(url)),
+    JSON.stringify(person),
+  );
+  // site.yaml keywords are empty, so neither the WebSite nor the page meta carries any.
+  assert.ok(!('keywords' in website));
+  assert.ok(!homeHtml.includes('<meta name="keywords"'));
+  const notesHtml = await readFile('dist/post/markdown-notes/index.html', 'utf8');
+  const notesPosting = nodes(notesHtml).find((node) => node['@type'] === 'BlogPosting');
+  assert.deepEqual(notesPosting.keywords, ['dev', 'markdown', '技术']);
+  assert.match(notesHtml, /<meta name="keywords" content="dev, markdown, 技术"/);
+  assert.match(notesPosting.datePublished, /^\d{4}-\d{2}-\d{2}(T[\d:.]+(Z|[+-]\d{2}:\d{2}))?$/);
+  assert.equal(notesPosting.url, notesPosting.mainEntityOfPage['@id']);
+  assert.match(notesPosting.url, /^https?:\/\/[^/]+\/post\/markdown-notes\/$/);
+  assert.ok(notesPosting.headline && notesPosting.author.name && /^https?:\/\//.test(notesPosting.image));
+  assert.match(notesHtml, new RegExp(`<link rel="canonical" href="${notesPosting.url}"`));
+  const manualNodes = nodes(manualHtml);
+  const manualPosting = manualNodes.find((node) => node['@type'] === 'BlogPosting');
+  assert.ok(manualPosting && !('keywords' in manualPosting), JSON.stringify(manualPosting));
+  assert.ok(!manualHtml.includes('<meta name="keywords"'));
+  assert.ok(manualNodes.some((node) => node['@type'] === 'BreadcrumbList'));
+  // A fallback copy under /en/ describes the original page, not itself.
+  const enNotes = await readFile('dist/en/post/markdown-notes/index.html', 'utf8').catch(() => undefined);
+  if (enNotes) assert.equal(nodes(enNotes).find((node) => node['@type'] === 'BlogPosting').url, notesPosting.url);
+  for (const file of ['dist/index.html', 'dist/post/markdown-notes/index.html', 'dist/post/manual-cover-review/index.html']) {
+    const keywords = nodes(await readFile(file, 'utf8')).flatMap((node) => node.keywords ?? []);
+    assert.ok(!keywords.some((keyword) => placeholderKeywords.test(keyword)), `${file}: ${keywords}`);
+  }
   // Search excerpts carry each formula once (MathML text), not MathML + TeX annotation + visual spans.
   assert.match(manualHtml, /<span class="katex-html"[^>]*data-pagefind-ignore/);
   let formulaExcerpt;
