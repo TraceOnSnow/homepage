@@ -160,6 +160,8 @@ try {
   for (const entry of await readdir('dist', { recursive: true })) {
     if (!entry.endsWith('.html')) continue;
     const page = await readFile(path.join('dist', entry), 'utf8');
+    // Astro's redirect stubs (e.g. an unconfigured /bangumi → /404, built as 404.html) are not site links.
+    if (/http-equiv="refresh"/i.test(page)) continue;
     for (const [, href] of page.matchAll(/<a\b[^>]*?\shref=["']([^"']+)["']/g)) {
       if (isPageLink(href) && !href.split(/[?#]/)[0].endsWith('/')) slashless.set(href, entry);
     }
