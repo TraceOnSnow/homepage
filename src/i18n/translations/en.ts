@@ -449,7 +449,6 @@ export const uiStrings: UIStrings = {
 
   // ── Tag Component ───────────────────────────────────────────
   'tag.expandAll': 'Show all',
-  'tag.viewTagPosts': 'View {count} posts tagged "{tag}"',
 
   // ── Audio Player ────────────────────────────────────────────
   'audio.loading': 'Loading playlist...',

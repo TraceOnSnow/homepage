@@ -59,7 +59,7 @@ const marksOf = markChips.length ? (post: BlogPost) => markIds.get(post) ?? [] :
         <div class="archive-calendar-grid">
           <div class="archive-calendar-row archive-month-labels" aria-hidden="true"><span></span>{Array.from({ length: 12 }, (_, i) => <span>{i + 1}</span>)}</div>
           {years.map(({ year }) => <div class="archive-calendar-row">
-            <a class="archive-calendar-year" href={`#year-${year}`} aria-label={t(locale, 'archives.jumpToYear', { year })}><span class="calendar-full-year">{year}</span><span class="calendar-short-year">'{String(year).slice(-2)}</span></a>
+            <a class="archive-calendar-year" href={`#year-${year}`} aria-label={t(locale, 'archives.jumpToYear', { year })}><span class="calendar-full-year">{year}</span><span class="calendar-short-year" aria-hidden="true" data-short-year={`'${String(year).slice(-2)}`}></span></a>
             {Array.from({ length: 12 }, (_, i) => {
               const key = `${year}-${String(i + 1).padStart(2, '0')}`;
               const count = monthMap.get(key)?.posts.length ?? 0;

@@ -56,6 +56,10 @@
 .calendar-short-year {
   display: none;
 }
+/* The phone-width abbreviation ('25) is drawn by CSS: the link is labelled with the full year. */
+.calendar-short-year::before {
+  content: attr(data-short-year);
+}
 .archive-month-cell {
   display: block;
   height: 18px;

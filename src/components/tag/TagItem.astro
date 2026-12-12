@@ -10,6 +10,7 @@ interface Props {
 }
 const { tag, count, tier, locale } = Astro.props;
 ---
-<a class="index-tag" data-tag={tag.toLowerCase()} data-tier={tier} href={localizedPath(buildTagPath(tag), locale)} aria-label={t(locale, 'tag.viewTagPosts', { tag, count })}>
-  {tag}<sup aria-hidden="true">{count}</sup>
+{/* The visible tag starts the link's name; the count is spoken from hidden text, not an aria-label that drops it. */}
+<a class="index-tag" data-tag={tag.toLowerCase()} data-tier={tier} href={localizedPath(buildTagPath(tag), locale)}>
+  {tag}<sup aria-hidden="true">{count}</sup><span class="sr-only">{`, ${t(locale, 'tag.postCount', { count })}`}</span>
 </a>

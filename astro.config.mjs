@@ -47,6 +47,7 @@ import { collapsibleCodeTransformer } from './src/lib/markdown/shiki-collapsible
 import { shokaMetaTransformer } from './src/lib/markdown/shiki-meta-transformer.ts';
 import { SHIKI_THEMES } from './src/lib/markdown/shiki-themes.ts';
 import { syncPosts } from './src/lib/posts/snapshot.ts';
+import { sitemapAlias } from './src/lib/seo/sitemap-alias.ts';
 import { canonicalSitemapFilter } from './src/lib/seo/sitemap-canonical.ts';
 
 // Load YAML config directly with Node.js (before Vite plugins are available)
@@ -300,6 +301,8 @@ export default defineConfig({
     // Must precede sitemap(): it records the output directory the sitemap filter reads.
     sitemapCanonical.integration,
     sitemap({ filter: isSitemapPage }),
+    // After sitemap(): copies its index to a static /sitemap.xml.
+    sitemapAlias(),
     icon({
       include: Object.fromEntries(BUNDLED_ICON_SETS.map((set) => [set, ['*']])),
     }),

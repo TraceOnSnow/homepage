@@ -132,6 +132,47 @@ try {
   // Markdown pages publish their own frontmatter description.
   const aboutDescription = (await readFile('src/pages/about.md', 'utf8')).match(/^description: "(.*)"$/m)?.[1];
   assert.ok(aboutDescription && aboutHtml.includes(`<meta name="description" content="${aboutDescription}"`));
+  // Structured data comes from real data: no theme placeholder keywords, absolute URLs, ISO dates.
+  const jsonLd = (html) =>
+    [...html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)].map(([, json]) => JSON.parse(json));
+  const nodes = (html) => jsonLd(html).flatMap((data) => data['@graph'] ?? [data]);
+  const placeholderKeywords = /博客|Astro|前端/;
+  const homeHtml = await readFile('dist/index.html', 'utf8');
+  const homeNodes = nodes(homeHtml);
+  const website = homeNodes.find((node) => node['@type'] === 'WebSite');
+  const person = homeNodes.find((node) => node['@type'] === 'Person');
+  assert.ok(website && person, JSON.stringify(homeNodes));
+  assert.match(website.url, /^https?:\/\/[^/]+\/$/);
+  assert.ok(website.name && website.inLanguage && website.publisher['@id'] === person['@id'], JSON.stringify(website));
+  assert.ok(person.name && /^https?:\/\//.test(person.url) && /^https?:\/\//.test(person.image), JSON.stringify(person));
+  assert.ok(
+    (person.sameAs ?? []).every((url) => /^https?:\/\//.test(url)),
+    JSON.stringify(person),
+  );
+  // site.yaml keywords are empty, so neither the WebSite nor the page meta carries any.
+  assert.ok(!('keywords' in website));
+  assert.ok(!homeHtml.includes('<meta name="keywords"'));
+  const notesHtml = await readFile('dist/post/markdown-notes/index.html', 'utf8');
+  const notesPosting = nodes(notesHtml).find((node) => node['@type'] === 'BlogPosting');
+  assert.deepEqual(notesPosting.keywords, ['dev', 'markdown', '技术']);
+  assert.match(notesHtml, /<meta name="keywords" content="dev, markdown, 技术"/);
+  assert.match(notesPosting.datePublished, /^\d{4}-\d{2}-\d{2}(T[\d:.]+(Z|[+-]\d{2}:\d{2}))?$/);
+  assert.equal(notesPosting.url, notesPosting.mainEntityOfPage['@id']);
+  assert.match(notesPosting.url, /^https?:\/\/[^/]+\/post\/markdown-notes\/$/);
+  assert.ok(notesPosting.headline && notesPosting.author.name && /^https?:\/\//.test(notesPosting.image));
+  assert.match(notesHtml, new RegExp(`<link rel="canonical" href="${notesPosting.url}"`));
+  const manualNodes = nodes(manualHtml);
+  const manualPosting = manualNodes.find((node) => node['@type'] === 'BlogPosting');
+  assert.ok(manualPosting && !('keywords' in manualPosting), JSON.stringify(manualPosting));
+  assert.ok(!manualHtml.includes('<meta name="keywords"'));
+  assert.ok(manualNodes.some((node) => node['@type'] === 'BreadcrumbList'));
+  // A fallback copy under /en/ describes the original page, not itself.
+  const enNotes = await readFile('dist/en/post/markdown-notes/index.html', 'utf8').catch(() => undefined);
+  if (enNotes) assert.equal(nodes(enNotes).find((node) => node['@type'] === 'BlogPosting').url, notesPosting.url);
+  for (const file of ['dist/index.html', 'dist/post/markdown-notes/index.html', 'dist/post/manual-cover-review/index.html']) {
+    const keywords = nodes(await readFile(file, 'utf8')).flatMap((node) => node.keywords ?? []);
+    assert.ok(!keywords.some((keyword) => placeholderKeywords.test(keyword)), `${file}: ${keywords}`);
+  }
   // Search excerpts carry each formula once (MathML text), not MathML + TeX annotation + visual spans.
   assert.match(manualHtml, /<span class="katex-html"[^>]*data-pagefind-ignore/);
   let formulaExcerpt;
@@ -167,6 +208,15 @@ try {
     }
   }
   assert.deepEqual([...slashless].slice(0, 20), []);
+  // /sitemap.xml is a static copy of the sitemap index, and robots.txt names a sitemap that was built.
+  const sitemapIndex = await readFile('dist/sitemap-index.xml', 'utf8');
+  assert.match(sitemapIndex, /<sitemapindex\b[\s\S]*<loc>https?:\/\/[^<]+\/sitemap-0\.xml<\/loc>/);
+  assert.equal(await readFile('dist/sitemap.xml', 'utf8'), sitemapIndex);
+  const robotsSitemaps = [...(await readFile('dist/robots.txt', 'utf8')).matchAll(/^Sitemap:\s*(\S+)$/gm)].map(
+    ([, url]) => url,
+  );
+  assert.ok(robotsSitemaps.length > 0, 'robots.txt names a sitemap');
+  for (const url of robotsSitemaps) await readFile(path.join('dist', new URL(url).pathname));
   const sitemap = await readFile('dist/sitemap-0.xml', 'utf8');
   const sitemapUrls = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(([, loc]) => loc);
   assert.ok(sitemapUrls.length > 0 && sitemapUrls.every((loc) => loc.endsWith('/')), JSON.stringify(sitemapUrls));
@@ -329,6 +379,101 @@ try {
   await expect(noScript.locator('.custom-content')).toContainText('Native note');
   assert.deepEqual(noScriptApiRequests, []);
   await noScript.close();
+  // The music player keeps the page below in place: its placeholder reserves the rendered height
+  // while the playlist is pending (held here), and nothing after it moves once the player renders.
+  const fixtureSongs = Array.from({ length: 12 }, (_, index) => ({
+    name: `Fixture song ${index + 1}`,
+    artist: 'Fixture artist',
+    url: 'https://163.hyc.moe/fixture.mp3',
+    pic: '',
+    lrc: '[00:00.00]First line\n[00:05.00]Second line\n[00:10.00]Third line',
+  }));
+  for (const width of [1440, 390]) {
+    const page = await browser.newPage({ viewport: { width, height: 900 } });
+    let releasePlaylist;
+    const playlistHeld = new Promise((resolve) => {
+      releasePlaylist = resolve;
+    });
+    let playlistRequested;
+    const requested = new Promise((resolve) => {
+      playlistRequested = resolve;
+    });
+    await page.route('https://163.hyc.moe/**', async (route) => {
+      if (!new URL(route.request().url()).searchParams.has('id')) return route.fulfill({ status: 404, body: '' });
+      playlistRequested();
+      await playlistHeld;
+      return route.fulfill({ contentType: 'application/json', body: JSON.stringify(fixtureSongs) });
+    });
+    await page.goto('http://127.0.0.1:4333/music/', { waitUntil: 'load' });
+    const placeholder = page.locator('[data-audio-player]');
+    await placeholder.scrollIntoViewIfNeeded();
+    await page.evaluate(() => document.fonts.ready);
+    const layout = () =>
+      placeholder.evaluate((element) => {
+        let ancestor = element;
+        // The first following element outside the content wrapper (scripts and islands take no space).
+        const isBlock = (node) => node && !['SCRIPT', 'ASTRO-ISLAND'].includes(node.tagName);
+        while (!isBlock(ancestor.nextElementSibling)) ancestor = ancestor.parentElement;
+        const player = element.querySelector('.audio-player:not(.audio-player-loading)');
+        return {
+          top: element.getBoundingClientRect().top + scrollY,
+          next: ancestor.nextElementSibling.getBoundingClientRect().top + scrollY,
+          player: player ? player.getBoundingClientRect().height : 0,
+          reserved: Number.parseFloat(getComputedStyle(element).minHeight),
+        };
+      });
+    const empty = await layout();
+    await requested;
+    await expect(placeholder.locator('.audio-player-loading')).toHaveCount(1);
+    const loading = await layout();
+    releasePlaylist();
+    await expect(placeholder.locator('.audio-player-lrc p')).toHaveCount(3);
+    assert.equal(empty.reserved, width > 600 ? 657 : 759, `${width}: ${JSON.stringify(empty)}`);
+    // Reserved height matches the rendered player (tabs, full song list, lyrics), so the content below never jumps.
+    await expect
+      .poll(async () => Math.abs((await layout()).player - empty.reserved) <= 2, {
+        message: `${width}: rendered player height should equal the ${empty.reserved}px reservation`,
+      })
+      .toBe(true);
+    const rendered = await layout();
+    assert.equal(rendered.reserved, 0, `${width}: reservation released`);
+    for (const state of [loading, rendered]) {
+      assert.ok(
+        Math.abs(state.top - empty.top) <= 1 && Math.abs(state.next - empty.next) <= 2,
+        `${width}: ${JSON.stringify({ empty, state })}`,
+      );
+    }
+    await page.close();
+  }
+  // Labelled links include their visible text (axe label-content-name-mismatch): decorative initials and the
+  // phone-width year abbreviation are CSS content, and tag counts are spoken from hidden text instead of a label.
+  const tagsHtml = await readFile('dist/tags/index.html', 'utf8');
+  assert.ok(!/<a class="index-tag"[^>]*aria-label=/.test(tagsHtml));
+  const projectsHtml = await readFile('dist/projects/index.html', 'utf8');
+  assert.match(projectsHtml, /<span class="project-initials[^"]*" aria-hidden="true" data-initials="[^"]+"[^>]*><\/span>/);
+  assert.match(
+    await readFile('dist/archives/index.html', 'utf8'),
+    /<span class="calendar-short-year" aria-hidden="true" data-short-year="(?:'|&#39;|&#x27;)\d\d"[^>]*><\/span>/,
+  );
+  for (const width of [1440, 390]) {
+    const page = await browser.newPage({ viewport: { width, height: 900 } });
+    for (const route of ['/tags/', '/projects/', '/archives/']) {
+      await page.goto(`http://127.0.0.1:4333${route}`, { waitUntil: 'load' });
+      const mismatched = await page.evaluate(() => {
+        const normalize = (text) => text.replace(/[\s\p{P}]+/gu, '').toLowerCase();
+        return [...document.querySelectorAll('a[aria-label]')]
+          .filter((link) => link.checkVisibility())
+          .map((link) => [link.getAttribute('aria-label'), link.innerText.trim()])
+          .filter(([label, text]) => text && !normalize(label).includes(normalize(text)));
+      });
+      assert.deepEqual(mismatched, [], `${width} ${route}`);
+    }
+    await page.goto('http://127.0.0.1:4333/tags/');
+    const firstTag = page.locator('a.index-tag').first();
+    const tagCount = await firstTag.locator('sup').innerText();
+    await expect(firstTag).toHaveAccessibleName(new RegExp(`^\\S.*, ${tagCount} 篇文章$`));
+    await page.close();
+  }
   await writeFile(snapshot, JSON.stringify({ works: [], posts: [] }));
   await run('pnpm', ['build'], {
     env: { ...env, CONTENT_SOURCE: 'payload', CONTENT_BUILD_SNAPSHOT: snapshot, PAYLOAD_URL: 'http://127.0.0.1:3399' },
