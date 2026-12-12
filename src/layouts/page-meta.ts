@@ -12,6 +12,8 @@ export interface PageOpenGraph {
   image?: string;
   type?: 'website' | 'article';
   url?: string;
+  /** `article:*` properties, emitted only with `type: 'article'`. ISO 8601 times. */
+  article?: { publishedTime?: string; modifiedTime?: string; section?: string; tags?: string[] };
 }
 
 export interface RssFeedLink {

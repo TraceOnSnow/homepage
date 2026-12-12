@@ -23,9 +23,11 @@ interface Props {
 
 const { page, locale } = Astro.props;
 const postCardData = toPostCardDataList(page.data, locale);
+// Later pages carry their number so every page of the list has a distinct title.
+const pageSuffix = page.currentPage > 1 ? ` · ${t(locale, 'pagination.page', { page: page.currentPage })}` : '';
 ---
 
-<Layout locale={locale} title={`${t(locale, 'nav.posts')} | ${siteConfig.title}`}>
+<Layout locale={locale} title={`${t(locale, 'nav.posts')}${pageSuffix} | ${siteConfig.title}`}>
   <TwoColumnLayout>
     <Cover compact slot="cover" title={t(locale, 'nav.posts')} />
     <HomeSider slot="sider" />

@@ -97,7 +97,9 @@ export function rehypeShokaAttrs() {
 
           if (child.type === 'text') {
             textNode = child;
-          } else if (child.type === 'element' && child.children.length > 0) {
+          } else if (child.type === 'element' && child.tagName !== 'code' && child.children.length > 0) {
+            // Inline code and inline math (`<code class="math-inline">`) are literal: `$\mathbb{R}^{n}$`
+            // ends in braces that are TeX, not an attribute list.
             const last = child.children[child.children.length - 1];
             if (last?.type === 'text') textNode = last as Text;
           }

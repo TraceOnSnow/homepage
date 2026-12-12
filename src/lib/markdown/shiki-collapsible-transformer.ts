@@ -6,6 +6,11 @@ import { COLLAPSE_LINE_THRESHOLD } from '../../constants/code-block';
 export function collapsibleCodeTransformer(): ShikiTransformer {
   return {
     name: 'collapsible-code',
+    code(node) {
+      if (this.source.trimStart().startsWith('infographic ')) return;
+      // <code> is the horizontal scroller: keyboard users must be able to focus it to read long lines.
+      node.properties.tabindex = '0';
+    },
     root(root) {
       if (this.pre.tagName !== 'pre') return;
       if (this.source.trimStart().startsWith('infographic ')) return;

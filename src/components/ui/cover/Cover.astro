@@ -5,7 +5,7 @@ import { createArticleStatsConfig, motionConfig, siteConfig } from '@constants/s
 import { colophonItemsAt } from '@lib/content/colophon';
 import { getPostSlug } from '@lib/content/locale';
 import { getPostColophon } from '@lib/content/post-colophon';
-import { getPostReadingTime } from '@lib/content/posts';
+import { formatReadingTime, getPostReadingTime } from '@lib/content/posts';
 import { displayDate } from '@lib/date';
 import { getLqipStyle } from '@lib/lqip';
 import { postTitleMorphName } from '@lib/morph-transitions';
@@ -121,7 +121,7 @@ const copyFailedLabel = t(locale, 'common.copyFailed');
               </span>
               <span class="flex items-center gap-1">
                 <Icon name="fa6-solid:clock" />
-                {readState?.text}
+                {data && formatReadingTime(data, locale)}
               </span>
               {pageStatsConfig && (
                 <span class="flex items-center gap-1">
@@ -137,7 +137,7 @@ const copyFailedLabel = t(locale, 'common.copyFailed');
       ) : (
         <>
           <h2 class="motion-rise shadow-text font-chill-round text-5xl/[1.2]">{siteConfig?.alternate}</h2>
-          <h1 class="motion-rise shadow-text font-chill-round mt-3 text-5xl/[1.2] font-bold tracking-widest" style="--i: 1">
+          <h1 class="motion-rise shadow-text font-chill-round mt-3 text-4xl/[1.2] font-bold tracking-widest sm:text-5xl/[1.2]" style="--i: 1">
             {siteConfig?.title}
           </h1>
           <p class="motion-rise shadow-text mt-5 text-sm tracking-[0.2em]" style="--i: 2">= {siteConfig?.subtitle} =</p>

@@ -24,7 +24,7 @@ const showComments = frontmatter.comments ?? true;
 const isFallback = getLocaleFromUrl(Astro.url.pathname) !== defaultLocale;
 ---
 
-<Layout title={`${frontmatter.title} | ${seoConfig.title}`} contentLocale={defaultLocale}>
+<Layout title={`${frontmatter.title} | ${seoConfig.title}`} description={frontmatter.description} contentLocale={defaultLocale}>
   <TwoColumnLayout>
     <Cover slot="cover" title={frontmatter.coverTitle ?? frontmatter.title} />
     <HomeSider slot="sider" />
