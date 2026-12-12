@@ -5,6 +5,7 @@
  * Designed as pure functions for testability and SSR compatibility.
  */
 
+import { localePagePath } from '../lib/url';
 import { defaultLocale, isLocaleSupported } from './config';
 import { translations } from './translations';
 import { uiStrings as defaultStrings } from './translations/zh';
@@ -98,27 +99,24 @@ export function getLocaleFromUrl(pathname: string): Locale {
 }
 
 /**
- * Generate a locale-aware path.
+ * Generate a locale-aware page path.
  *
- * - Default locale: no prefix (e.g., '/post/hello')
- * - Other locales: prefixed (e.g., '/en/post/hello')
+ * - Default locale: no prefix (e.g., '/post/hello/')
+ * - Other locales: prefixed (e.g., '/en/post/hello/')
+ *
+ * Pages end with the trailing slash their built canonical URL has, so internal links never
+ * point at the slashless duplicate; file paths such as '/rss.xml' are left as they are.
  *
  * @example
  * ```ts
- * localizedPath('/post/hello', 'zh')  // => '/post/hello'
- * localizedPath('/post/hello', 'en')  // => '/en/post/hello'
- * localizedPath('/', 'en')            // => '/en'
+ * localizedPath('/post/hello', 'zh')  // => '/post/hello/'
+ * localizedPath('/post/hello', 'en')  // => '/en/post/hello/'
+ * localizedPath('/', 'en')            // => '/en/'
+ * localizedPath('/rss.xml', 'en')     // => '/en/rss.xml'
  * ```
  */
 export function localizedPath(path: string, locale: Locale = defaultLocale): string {
-  // Ensure path starts with /
-  const normalizedPath = path.startsWith('/') ? path : `/${path}`;
-
-  if (locale === defaultLocale) {
-    return normalizedPath;
-  }
-
-  return `/${locale}${normalizedPath}`;
+  return localePagePath(path, locale, defaultLocale);
 }
 
 /**
@@ -149,8 +147,8 @@ export function stripLocaleFromPath(pathname: string): string {
  *
  * @example
  * ```ts
- * getAlternateUrl('/en/post/hello', 'zh')  // => '/post/hello'
- * getAlternateUrl('/post/hello', 'en')     // => '/en/post/hello'
+ * getAlternateUrl('/en/post/hello', 'zh')  // => '/post/hello/'
+ * getAlternateUrl('/post/hello', 'en')     // => '/en/post/hello/'
  * ```
  */
 export function getAlternateUrl(currentPathname: string, targetLocale: Locale): string {

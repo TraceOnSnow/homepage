@@ -7,8 +7,12 @@ import { getSanitizeHtml, stripHtmlToText } from '@lib/sanitize';
 import { t } from '@/i18n';
 import type { BlogPost } from '@/types/blog';
 
-/** Build RSS item fields, handling encrypted posts */
-export function buildRssItemFields(post: BlogPost, locale: string): { title: string; description: string; content: string } {
+/** Build RSS item fields, handling encrypted posts. `itemUrl` (the post's absolute URL) resolves relative links in the content. */
+export function buildRssItemFields(
+  post: BlogPost,
+  locale: string,
+  itemUrl: string,
+): { title: string; description: string; content: string } {
   if (post.data.password) {
     const rssNotice = t(locale, 'encrypted.post.rssNotice');
     return {
@@ -21,6 +25,6 @@ export function buildRssItemFields(post: BlogPost, locale: string): { title: str
   return {
     title: post.data.title,
     description: post.data?.description ?? stripHtmlToText(post.rendered?.html ?? ''),
-    content: getSanitizeHtml(post.rendered?.html ?? ''),
+    content: getSanitizeHtml(post.rendered?.html ?? '', itemUrl),
   };
 }

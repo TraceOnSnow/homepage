@@ -77,6 +77,7 @@ export const uiStrings: UIStrings = {
   // ── Navigation ──────────────────────────────────────────────
   'nav.home': 'Home',
   'nav.posts': 'Posts',
+  'nav.main': 'Main navigation',
   'nav.categories': 'Categories',
   'nav.tags': 'Tags',
   'nav.archives': 'Archives',
@@ -290,6 +291,7 @@ export const uiStrings: UIStrings = {
   // ── Breadcrumb ──────────────────────────────────────────────
   'breadcrumb.home': 'Home',
   'breadcrumb.goToCategory': 'Go to {name} category',
+  'breadcrumb.label': 'Breadcrumb',
 
   // ── Floating Group ──────────────────────────────────────────
   'floating.backToTop': 'Back Top',

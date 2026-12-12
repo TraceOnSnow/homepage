@@ -9,6 +9,7 @@ import Layout from '@layouts/Layout.astro';
 import TwoColumnLayout from '@layouts/TwoColumnLayout.astro';
 import { getHomePagePosts } from '@lib/content';
 import { toPostCardDataList } from '@lib/content/transforms';
+import { pagedPath } from '@lib/url';
 import type { Page } from 'astro';
 import type { BlogPost } from 'types/blog';
 // import CategoryCards from '@/components/post/CategoryCards.astro';
@@ -48,9 +49,9 @@ const page: Page<BlogPost> = {
   url: {
     current: homeUrl,
     prev: undefined,
-    next: totalRegularPosts > pageSize ? `${postsBaseUrl}/2` : undefined,
+    next: totalRegularPosts > pageSize ? pagedPath(postsBaseUrl, 2) : undefined,
     first: homeUrl,
-    last: `${postsBaseUrl}/${Math.ceil(totalRegularPosts / pageSize)}`,
+    last: pagedPath(postsBaseUrl, Math.ceil(totalRegularPosts / pageSize)),
   },
 };
 ---

@@ -76,6 +76,7 @@ export const uiStrings = {
   // ── Navigation ──────────────────────────────────────────────
   'nav.home': '首页',
   'nav.posts': '文章',
+  'nav.main': '主导航',
   'nav.categories': '分类',
   'nav.tags': '标签',
   'nav.archives': '归档',
@@ -289,6 +290,7 @@ export const uiStrings = {
   // ── Breadcrumb ──────────────────────────────────────────────
   'breadcrumb.home': '首页',
   'breadcrumb.goToCategory': '前往{name}分类',
+  'breadcrumb.label': '面包屑导航',
 
   // ── Floating Group ──────────────────────────────────────────
   'floating.backToTop': '回到顶部',

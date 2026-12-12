@@ -61,9 +61,9 @@ const postRelativePath = normalizedPostFilePath?.startsWith(contentRoot)
 const postLocale = getPostLocale(post);
 const isFallback = postLocale !== locale;
 // For fallback pages (showing default-locale content under /en/), canonical should point to the original.
-// Keep the trailing slash so it matches the original page's own canonical (directory build output).
+// localizedPath keeps the trailing slash of the original page's own canonical (directory build output).
 const canonicalUrl = isFallback
-  ? new URL(localizedPath(`/post/${encodeSlug(getPostSlug(post))}/`, defaultLocale), Astro.site).href
+  ? new URL(localizedPath(`/post/${encodeSlug(getPostSlug(post))}`, defaultLocale), Astro.site).href
   : undefined;
 const { Content } = await render(post);
 const adjacent = await getAdjacentSeriesPosts(post, locale);
@@ -218,7 +218,7 @@ if (post.data.description) {
       class={`shadow-box bg-gradient-start flex min-w-0 w-full max-w-full flex-col gap-2 overflow-x-clip ${CONTENT_PADDING.standard}`}
     >
       <!-- Breadcrumb Navigation -->
-      <nav class="text-muted-foreground flex items-center justify-between gap-2 text-sm">
+      <nav class="text-muted-foreground flex items-center justify-between gap-2 text-sm" aria-label={t(locale, 'breadcrumb.label')}>
         <div class="flex items-center gap-2">
           <div class="flex items-center gap-1">
             <!-- Home Icon and Link -->

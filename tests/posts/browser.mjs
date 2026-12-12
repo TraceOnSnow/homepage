@@ -1,9 +1,10 @@
 // Real import/migration -> frozen Payload snapshot -> native Astro -> static browser.
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
-import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
+import { gunzipSync } from 'node:zlib';
 import { chromium, expect } from '@playwright/test';
 
 const root = process.cwd();
@@ -90,7 +91,7 @@ try {
       title: 'Manual cover review',
       link: 'manual-cover-review',
       locale: 'zh',
-      markdown: 'Manual cover fixture.',
+      markdown: 'Manual cover fixture with the formula $O(n)$.',
       publishedAt: '2030-01-02T00:00:00Z',
       _status: 'published',
       frontmatter: { cover: '/img/cover/2.webp' },
@@ -131,6 +132,53 @@ try {
   // Markdown pages publish their own frontmatter description.
   const aboutDescription = (await readFile('src/pages/about.md', 'utf8')).match(/^description: "(.*)"$/m)?.[1];
   assert.ok(aboutDescription && aboutHtml.includes(`<meta name="description" content="${aboutDescription}"`));
+  // Search excerpts carry each formula once (MathML text), not MathML + TeX annotation + visual spans.
+  assert.match(manualHtml, /<span class="katex-html"[^>]*data-pagefind-ignore/);
+  let formulaExcerpt;
+  for (const name of await readdir('dist/pagefind/fragment')) {
+    const raw = gunzipSync(await readFile(path.join('dist/pagefind/fragment', name))).toString('utf8');
+    const fragment = JSON.parse(raw.slice(raw.indexOf('{')));
+    if (fragment.url === '/post/manual-cover-review/') formulaExcerpt = fragment.content.replaceAll('\u200b', '');
+  }
+  assert.ok(formulaExcerpt?.includes('O(n)') && !/O\(n\)\s*O/.test(formulaExcerpt), formulaExcerpt);
+  // Every navigation landmark is named, and the site header (logo included) is a banner landmark.
+  for (const file of ['dist/index.html', 'dist/posts/index.html', 'dist/post/native-review/index.html']) {
+    const built = await readFile(file, 'utf8');
+    const unnamed = [...built.matchAll(/<nav\b[^>]*>/g)]
+      .map(([tag]) => tag)
+      .filter((tag) => !/\saria-label(?:ledby)?=/.test(tag));
+    assert.deepEqual(unnamed, [], file);
+    assert.match(built, /<header\b[^>]*\sid="site-header"/, file);
+  }
+  // Internal page links use the trailing-slash form their built pages declare as canonical.
+  const isPageLink = (href) =>
+    href.startsWith('/') &&
+    !href.startsWith('//') &&
+    !/^\/(?:api|admin|library-mcp|pagefind|_astro)(?:\/|$)/.test(href) &&
+    !/\.[a-z0-9]+$/i.test(href.split(/[?#]/)[0]);
+  const slashless = new Map();
+  for (const entry of await readdir('dist', { recursive: true })) {
+    if (!entry.endsWith('.html')) continue;
+    const page = await readFile(path.join('dist', entry), 'utf8');
+    // Astro's redirect stubs (e.g. an unconfigured /bangumi → /404, built as 404.html) are not site links.
+    if (/http-equiv="refresh"/i.test(page)) continue;
+    for (const [, href] of page.matchAll(/<a\b[^>]*?\shref=["']([^"']+)["']/g)) {
+      if (isPageLink(href) && !href.split(/[?#]/)[0].endsWith('/')) slashless.set(href, entry);
+    }
+  }
+  assert.deepEqual([...slashless].slice(0, 20), []);
+  const sitemap = await readFile('dist/sitemap-0.xml', 'utf8');
+  const sitemapUrls = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(([, loc]) => loc);
+  assert.ok(sitemapUrls.length > 0 && sitemapUrls.every((loc) => loc.endsWith('/')), JSON.stringify(sitemapUrls));
+  const feed = await readFile('dist/rss.xml', 'utf8');
+  const feedLinks = [...feed.matchAll(/<item>[\s\S]*?<link>([^<]+)<\/link>/g)].map(([, link]) => link);
+  assert.ok(feedLinks.length > 0 && feedLinks.every((link) => link.endsWith('/')), JSON.stringify(feedLinks));
+  // The feed names its language and address, and its content links resolve outside the site.
+  assert.match(feed, /<language>zh-CN<\/language>/);
+  assert.match(feed, /<atom:link href="https?:\/\/[^"]+\/rss\.xml" rel="self" type="application\/rss\+xml"\/>/);
+  const feedItems = feed.match(/<item>[\s\S]*?<\/item>/g) ?? [];
+  assert.ok(feedItems.every((item) => !/(?:href|src)=(?:"|&quot;)[#/](?!\/)/.test(item)));
+  assert.match(await readFile('dist/en/rss.xml', 'utf8'), /<atom:link href="https?:\/\/[^"]+\/en\/rss\.xml" rel="self"/);
   const preview = start('pnpm', ['preview', '--host', '127.0.0.1', '--port', '4333'], {
     env: {
       ...env,
@@ -250,7 +298,7 @@ try {
     await expect(fallback.getByRole('link', { name: 'Native Markdown review', exact: true })).toBeVisible();
     await expect(fallback.getByRole('link')).toHaveCount(1);
     const own = page.locator('[data-work-slug="own-reaction"]');
-    await expect(own.getByRole('link', { name: 'MY SHORT REACTION' })).toHaveAttribute('href', '/post/native-review');
+    await expect(own.getByRole('link', { name: 'MY SHORT REACTION' })).toHaveAttribute('href', '/post/native-review/');
     const draft = page.locator('[data-work-slug="draft-work"]');
     await expect(draft).toContainText('Draft article remains a gray note');
     await expect(draft.getByRole('link')).toHaveCount(0);

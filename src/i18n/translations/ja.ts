@@ -37,6 +37,7 @@ export const uiStrings: UIStrings = {
   // ── ナビゲーション ──────────────────────────────────────────────
   'nav.home': 'ホーム',
   'nav.posts': '投稿',
+  'nav.main': 'メインナビゲーション',
   'nav.categories': 'カテゴリー',
   'nav.tags': 'タグ',
   'nav.archives': 'アーカイブ',
@@ -247,6 +248,7 @@ export const uiStrings: UIStrings = {
   // ── パンくず ──────────────────────────────────────────────
   'breadcrumb.home': 'ホーム',
   'breadcrumb.goToCategory': '{name}のカテゴリーに移動',
+  'breadcrumb.label': 'パンくずリスト',
 
   // ── フローティンググループ ──────────────────────────────────────────
   'floating.backToTop': 'トップに戻る',

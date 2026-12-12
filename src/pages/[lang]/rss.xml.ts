@@ -3,6 +3,7 @@ import { siteConfig } from '@constants/site-config';
 import { getCategoryArr, getPostSlug, getSortedPosts } from '@lib/content';
 import { encodeSlug } from '@lib/route';
 import { buildRssItemFields } from '@lib/rss-utils';
+import { ATOM_NAMESPACE, feedChannelData } from '@lib/seo/feed';
 import type { APIContext } from 'astro';
 import type { BlogPost } from 'types/blog';
 import { getHtmlLang, localizedPath } from '@/i18n';
@@ -23,8 +24,12 @@ export async function GET(context: APIContext) {
     title: siteConfig.title,
     description: siteConfig.subtitle || 'No description',
     site,
-    trailingSlash: false,
-    customData: `<language>${getHtmlLang(lang)}</language>`,
+    trailingSlash: true,
+    xmlns: { atom: ATOM_NAMESPACE },
+    customData: feedChannelData({
+      language: getHtmlLang(lang),
+      selfUrl: new URL(localizedPath('/rss.xml', lang), site).href,
+    }),
     stylesheet: '/rss/feed.xsl',
     items: posts.slice(0, 20).map((post: BlogPost) => {
       const categoryArr = getCategoryArr(post.data.categories?.[0]);
@@ -35,7 +40,7 @@ export async function GET(context: APIContext) {
 
       const postSlug = getPostSlug(post);
       const postLink = localizedPath(`/post/${encodeSlug(postSlug)}`, lang);
-      const { title, description, content } = buildRssItemFields(post, lang);
+      const { title, description, content } = buildRssItemFields(post, lang, new URL(postLink, site).href);
 
       return {
         title,

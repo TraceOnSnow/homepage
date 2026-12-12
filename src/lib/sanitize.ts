@@ -6,11 +6,32 @@ const INVALID_XML_CHARACTERS =
 
 const cleanInvalidXmlCharacters = (text: string) => text.replace(INVALID_XML_CHARACTERS, '');
 
-export const getSanitizeHtml = (html: string) => {
+/** Resolve a relative `href`/`src` (`#heading`, `/img/a.webp`) against `baseUrl`; absolute URLs pass through. */
+function absoluteAttribute(attribs: sanitizeHtml.Attributes, name: string, baseUrl: string): sanitizeHtml.Attributes {
+  const value = attribs[name];
+  if (!value || /^[a-z][a-z\d+.-]*:/i.test(value) || value.startsWith('//')) return attribs;
+  try {
+    return { ...attribs, [name]: new URL(value, baseUrl).href };
+  } catch {
+    return attribs;
+  }
+}
+
+/**
+ * Sanitized HTML for XML feeds. With `baseUrl` (the item's page URL), relative links and images
+ * become absolute: feed readers resolve them against the feed or not at all.
+ */
+export const getSanitizeHtml = (html: string, baseUrl?: string) => {
   return sanitizeHtml(html, {
     // https://stackoverflow.com/questions/12229572/php-generated-xml-shows-invalid-char-value-27-message
     textFilter: cleanInvalidXmlCharacters,
     allowedTags: sanitizeHtml.defaults.allowedTags.concat(['img']),
+    ...(baseUrl && {
+      transformTags: {
+        a: (tagName, attribs) => ({ tagName, attribs: absoluteAttribute(attribs, 'href', baseUrl) }),
+        img: (tagName, attribs) => ({ tagName, attribs: absoluteAttribute(attribs, 'src', baseUrl) }),
+      },
+    }),
   });
 };
 
