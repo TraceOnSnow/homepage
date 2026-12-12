@@ -24,6 +24,8 @@ export interface LibraryWork {
   note?: string;
   articles: ArticleLink[];
   articleId?: number | string;
+  /** Build only: other names used to find this Work's heading in a shared article. Removed by attachArticles. */
+  aliases?: string[];
 }
 
 /** Types where a status says nothing: a film or a board game is simply experienced. */

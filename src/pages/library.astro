@@ -6,6 +6,7 @@ import Layout from '@layouts/Layout.astro';
 import TwoColumnLayout from '@layouts/TwoColumnLayout.astro';
 import { libraryConfig, siteConfig } from '@lib/config/site';
 import { getPostSlug, getSortedPosts } from '@lib/content';
+import { renderedHeadings } from '@lib/library/article-anchor';
 import { attachArticles } from '@lib/library/data';
 import { loadLibraryWorks } from '@lib/library/server';
 import { defaultLocale, localizedPath, t } from '@/i18n';
@@ -26,8 +27,17 @@ const works = attachArticles(
     draft: post.data.draft,
     payloadId: post.data.payloadId,
     payloadIds: post.data.payloadIds,
+    // Password-protected articles never expose their headings, even as link fragments.
+    headings: post.data.password ? undefined : renderedHeadings(post.rendered?.metadata),
   })),
   import.meta.env.CONTENT_SOURCE === 'payload',
+  // Report once per build (the default-locale page), not once per language.
+  ({ work, article }) => {
+    if (locale !== defaultLocale) return;
+    console.warn(
+      `[library] "${work}" links to the shared article "${article}", which has no section heading named after it; the card links to the article top.`,
+    );
+  },
 );
 ---
 <Layout locale={locale} title={`${t(locale, 'library.title')} | ${siteConfig.title}`} description={t(locale, 'library.description')}>
