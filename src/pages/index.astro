@@ -2,6 +2,7 @@
 import HomeIntro from '@components/home/HomeIntro.astro';
 import HomeProjects from '@components/home/HomeProjects.astro';
 import HomeRecentPosts from '@components/home/HomeRecentPosts.astro';
+import HomeWorks from '@components/home/HomeWorks.astro';
 import HomeSider from '@components/layout/HomeSider.astro';
 import PostList from '@components/post/PostList.astro';
 import Cover from '@components/ui/cover/Cover.astro';
@@ -79,6 +80,7 @@ const siteGraph = buildSiteGraph(
         </>
       )}
       <HomeRecentPosts locale={locale} posts={recentPosts} />
+      <HomeWorks locale={locale} />
       {/* 按当前要求暂时停用精选分类，保留代码以便恢复。
       {!!siteConfig?.featuredCategories?.length && (
         <>

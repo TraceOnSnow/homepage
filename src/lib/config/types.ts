@@ -85,9 +85,18 @@ export interface HomeConfig {
   featuredPosts?: string[];
   /** How many of the newest articles the home page lists. @default 5 */
   recentPosts?: number;
+  /** Highest-rated public Works from the media library. Omit to hide the shelf. */
+  favoriteWorks?: {
+    /** Lowest own rating (0–100) that counts as a favorite. */
+    minRating: number;
+    /** Most Works shown. @default 12 */
+    limit?: number;
+  };
 }
 
-export type ResolvedHomeConfig = Required<HomeConfig>;
+export type ResolvedHomeConfig = Required<Omit<HomeConfig, 'favoriteWorks'>> & {
+  favoriteWorks?: { minRating: number; limit: number };
+};
 
 /**
  * @deprecated Use FeaturedSeriesItem instead

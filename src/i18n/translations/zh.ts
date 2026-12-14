@@ -59,6 +59,8 @@ export const uiStrings = {
   'home.allProjects': '全部项目',
   'home.allPosts': '全部文章',
   'home.about': '关于我',
+  'home.favoriteWorks': '喜欢的作品',
+  'home.allWorks': '媒体库',
 
   // Index pages
   'index.posts': '篇文章',

@@ -42,6 +42,7 @@ site:
 # featuredProjects: 项目 slug（见 src/data/projects.ts），按这里的顺序显示
 # featuredPosts: 文章固定链接（文章的 link），按这里的顺序显示
 # recentPosts: 近期文章列几篇
+# favoriteWorks: 媒体库里自己评分最高的作品；minRating 是最低评分，limit 是最多显示几部
 # -----------------------------------------------------------------------------
 home:
   intro:
@@ -57,6 +58,9 @@ home:
     - work-4b8b1a72-a7c0-41e1-8f58-154d21835cad-review
     - snow-fox-open-ending
   recentPosts: 5
+  favoriteWorks:
+    minRating: 99
+    limit: 12
 
 # =============================================================================
 # Internationalization (i18n)

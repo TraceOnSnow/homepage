@@ -60,6 +60,8 @@ export const uiStrings: UIStrings = {
   'home.allProjects': 'All projects',
   'home.allPosts': 'All posts',
   'home.about': 'About me',
+  'home.favoriteWorks': 'Favorites',
+  'home.allWorks': 'Library',
 
   // Index pages
   'index.posts': 'posts',

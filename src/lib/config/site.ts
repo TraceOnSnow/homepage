@@ -92,6 +92,10 @@ export const siteConfig: ResolvedSiteConfig = {
     featuredProjects: yamlConfig.home?.featuredProjects ?? [],
     featuredPosts: yamlConfig.home?.featuredPosts ?? [],
     recentPosts: yamlConfig.home?.recentPosts ?? 5,
+    favoriteWorks: yamlConfig.home?.favoriteWorks && {
+      minRating: yamlConfig.home.favoriteWorks.minRating,
+      limit: yamlConfig.home.favoriteWorks.limit ?? 12,
+    },
   },
   featuredCategories: yamlConfig.featuredCategories,
   featuredSeries: featuredSeriesList,

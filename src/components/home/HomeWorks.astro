@@ -1,0 +1,77 @@
+---
+import Divider from '@components/ui/divider';
+import { siteConfig } from '@constants/site-config';
+import { loadLibraryWorks } from '@lib/library/server';
+import { localizedPath, t } from '@/i18n';
+
+interface Props {
+  locale: string;
+}
+const { locale } = Astro.props;
+const rule = siteConfig.home.favoriteWorks;
+const libraryUrl = localizedPath('/library', locale);
+const time = (value?: string) => (value ? Date.parse(value) || 0 : 0);
+
+// The owner's own ratings decide the shelf: highest first, the most recently experienced first among equals.
+const works = rule
+  ? (await loadLibraryWorks())
+      .filter((work) => work.rating !== undefined && work.rating >= rule.minRating)
+      .sort(
+        (a, b) =>
+          (b.rating ?? 0) - (a.rating ?? 0) || time(b.experiencedAt) - time(a.experiencedAt) || a.title.localeCompare(b.title),
+      )
+      .slice(0, rule.limit)
+  : [];
+---
+
+{works.length > 0 && (
+  <section data-home-works>
+    <Divider>{t(locale, 'home.favoriteWorks')}</Divider>
+    <ul class="home-works">
+      {works.map((work) => (
+        <li class="min-w-0">
+          <a href={`${libraryUrl}?q=${encodeURIComponent(work.title)}`} class="bangumi-card group">
+            <div class="bangumi-poster">
+              {work.coverUrl && <img src={work.coverUrl} alt="" width="200" height="300" loading="lazy" decoding="async" referrerpolicy="no-referrer" />}
+            </div>
+            <h3 class="bangumi-title home-work-title" title={work.title}>{work.title}</h3>
+            <p class="mt-0.5 text-muted-foreground text-xs">{t(locale, `library.${work.type}`)}</p>
+          </a>
+        </li>
+      ))}
+    </ul>
+    <p class="home-more"><a href={`${libraryUrl}?sort=rating`} class="text-primary underline-offset-4 hover:underline">{t(locale, 'home.allWorks')} →</a></p>
+  </section>
+)}
+
+<style>
+  .home-works {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 1.5rem 1rem;
+  }
+
+  .home-work-title {
+    margin-top: 0.5rem;
+    font-size: 0.875rem;
+  }
+
+  .home-more {
+    margin-top: 1rem;
+    font-size: 0.875rem;
+    text-align: right;
+  }
+
+  @media (width <= 1199px) {
+    .home-works {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+  }
+
+  @media (width <= 767px) {
+    .home-works {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 1.25rem 0.75rem;
+    }
+  }
+</style>
