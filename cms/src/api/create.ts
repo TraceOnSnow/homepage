@@ -127,7 +127,7 @@ export async function createHandler(c: Context) {
     const parseResult = createPostRequestSchema.safeParse(rawBody);
 
     if (!parseResult.success) {
-      const errorMessage = parseResult.error.errors.map((e) => e.message).join(', ');
+      const errorMessage = parseResult.error.issues.map((e) => e.message).join(', ');
       return c.json({ error: errorMessage }, 400);
     }
 
