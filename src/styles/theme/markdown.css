@@ -77,7 +77,8 @@
     /* 背景色和圆角 */
     background: hsl(var(--primary) / 0.08);
     border-radius: 0.375rem;
-    color: hsl(var(--primary) / 0.8);
+    /* Primary alone is 2.5:1 on this tint; mixing in the text colour keeps the hue and reaches 5:1. */
+    color: color-mix(in oklab, hsl(var(--primary)) 65%, hsl(var(--foreground)));
 
     /* 阴影 */
     box-shadow: 0 1px 2px 0 hsl(var(--primary) / 0.05);
@@ -750,6 +751,7 @@
 /* 深色模式 - 行内代码 */
 .dark .prose :not(pre) > code {
   background: hsl(var(--background) / 0.8);
+  color: hsl(var(--primary) / 0.8);
 }
 
 .dark .prose :not(pre) > code:hover {
