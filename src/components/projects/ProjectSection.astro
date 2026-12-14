@@ -30,7 +30,7 @@ const earlier = projects.filter((project) => !project.featured);
 
   <div class="mt-4 flex flex-col gap-10">
     {featured.map((project) => (
-      <article class="project-feature min-w-0" data-project-slug={project.slug}>
+      <article class="project-feature min-w-0" id={project.slug} data-project-slug={project.slug}>
         <a {...linkAttrs(project.url)} class="bangumi-card group project-feature-cover"
           aria-label={t(locale, 'projects.open', { title: project.title })}>
           <div class="bangumi-poster project-poster">
@@ -88,7 +88,7 @@ const earlier = projects.filter((project) => !project.featured);
       <h3 class="mt-12 mb-4 font-semibold text-muted-foreground text-sm">{t(locale, 'projects.earlier')}</h3>
       <div class="project-grid grid gap-x-5 gap-y-6">
         {earlier.map((project) => (
-          <article class="min-w-0" data-project-slug={project.slug}>
+          <article class="min-w-0" id={project.slug} data-project-slug={project.slug}>
             <a {...linkAttrs(project.url)} class="bangumi-card group"
               aria-label={t(locale, 'projects.open', { title: project.title })}>
               <div class="bangumi-poster project-poster">
@@ -110,6 +110,11 @@ const earlier = projects.filter((project) => !project.featured);
 </section>
 
 <style>
+  /* Home page cards link to a project by its slug; keep the target clear of the fixed header. */
+  [data-project-slug] {
+    scroll-margin-top: 5rem;
+  }
+
   /* Decorative stand-in for a missing cover, drawn by CSS so it is not read as part of the link's label. */
   .project-initials::before {
     content: attr(data-initials);

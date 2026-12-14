@@ -1,7 +1,7 @@
 ---
 import ColophonMeta from '@components/post/colophon/ColophonMeta.astro';
 import { Routes } from '@constants/router';
-import { createArticleStatsConfig, motionConfig, siteConfig } from '@constants/site-config';
+import { createArticleStatsConfig, distinctAlternate, motionConfig, siteConfig } from '@constants/site-config';
 import { colophonItemsAt } from '@lib/content/colophon';
 import { getPostSlug } from '@lib/content/locale';
 import { getPostColophon } from '@lib/content/post-colophon';
@@ -136,11 +136,11 @@ const copyFailedLabel = t(locale, 'common.copyFailed');
         </>
       ) : (
         <>
-          <h2 class="motion-rise shadow-text font-chill-round text-5xl/[1.2]">{siteConfig?.alternate}</h2>
+          {distinctAlternate && <h2 class="motion-rise shadow-text font-chill-round text-5xl/[1.2]">{distinctAlternate}</h2>}
           <h1 class="motion-rise shadow-text font-chill-round mt-3 text-4xl/[1.2] font-bold tracking-widest sm:text-5xl/[1.2]" style="--i: 1">
             {siteConfig?.title}
           </h1>
-          <p class="motion-rise shadow-text mt-5 text-sm tracking-[0.2em]" style="--i: 2">= {siteConfig?.subtitle} =</p>
+          <p class="motion-rise shadow-text mt-5 text-sm tracking-[0.2em]" style="--i: 2">{siteConfig?.subtitle}</p>
         </>
       )
     }

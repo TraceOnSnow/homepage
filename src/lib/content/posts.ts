@@ -47,6 +47,16 @@ for (const key of Object.keys(summaries as SummariesData)) {
 }
 
 /**
+ * Post body for excerpts. Articles written elsewhere often open with an H1 that repeats the title;
+ * a card already shows the title, so the excerpt starts after it.
+ */
+function bodyWithoutTitleHeading(post: BlogPost): string {
+  const body = post.body ?? '';
+  const heading = body.match(/^\s*#\s+(.+?)\s*(?:\r?\n|$)/);
+  return heading && heading[1].trim() === post.data.title.trim() ? body.slice(heading[0].length) : body;
+}
+
+/**
  * 获取文章描述
  * 优先使用 frontmatter 中的 description，如果不存在则从 Markdown 内容中智能提取
  * @param post 文章对象
@@ -56,7 +66,7 @@ for (const key of Object.keys(summaries as SummariesData)) {
 export function getPostDescription(post: BlogPost, locale: string = defaultLocale, maxLength: number = 150): string {
   if (post.data.description) return post.data.description;
   if (post.data.password) return t(locale, 'encrypted.post.description');
-  return extractTextFromMarkdown(post.body ?? '', maxLength);
+  return extractTextFromMarkdown(bodyWithoutTitleHeading(post), maxLength);
 }
 
 /**
@@ -92,7 +102,7 @@ export function getPostDescriptionWithSummary(post: BlogPost, locale: string = d
   if (post.data.password) {
     return t(locale, 'encrypted.post.description');
   }
-  return getPostSummary(getPostSlug(post)) || extractTextFromMarkdown(post.body ?? '', maxLength);
+  return getPostSummary(getPostSlug(post)) || extractTextFromMarkdown(bodyWithoutTitleHeading(post), maxLength);
 }
 
 /**

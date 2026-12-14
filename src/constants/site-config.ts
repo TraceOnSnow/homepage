@@ -49,8 +49,11 @@ export const icpConfig: { text: string; link?: string } | undefined = (() => {
 
 const { title, alternate, subtitle } = siteConfig;
 
+// The alternate name only joins the title when it is a different name, not the same word in another case.
+export const distinctAlternate = alternate && alternate.toLowerCase() !== title.toLowerCase() ? alternate : undefined;
+
 export const seoConfig = {
-  title: `${alternate ? `${alternate} = ` : ''}${title}${subtitle ? ` = ${subtitle}` : ''}`,
+  title: [distinctAlternate, title, subtitle].filter(Boolean).join(' · '),
   description: siteConfig.description,
   keywords: siteConfig?.keywords?.join(',') ?? '',
   url: siteConfig.site,

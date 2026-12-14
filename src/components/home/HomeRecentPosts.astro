@@ -1,0 +1,74 @@
+---
+import Divider from '@components/ui/divider';
+import { Routes } from '@constants/router';
+import { displayDate } from '@lib/date';
+import { routeBuilder } from '@lib/route';
+import type { PostCardData } from 'types/blog';
+import { localizedPath, t } from '@/i18n';
+
+interface Props {
+  locale: string;
+  posts: PostCardData[];
+}
+const { locale, posts } = Astro.props;
+const postsUrl = localizedPath('/posts', locale);
+---
+
+{posts.length > 0 && (
+  <section data-home-recent>
+    <Divider>{t(locale, 'home.recentPosts')}</Divider>
+    <ul class="home-recent">
+      {posts.map((post) => (
+        <li>
+          <a href={localizedPath(routeBuilder(Routes.Post, { slug: post.slug, link: post.link, title: post.title }), locale)} class="home-recent-row">
+            <time datetime={new Date(post.date).toISOString()}>{displayDate.date(post.date)}</time>
+            <span class="home-recent-title">{post.title}</span>
+          </a>
+        </li>
+      ))}
+    </ul>
+    <p class="home-more"><a href={postsUrl} class="text-primary underline-offset-4 hover:underline">{t(locale, 'home.allPosts')} →</a></p>
+  </section>
+)}
+
+<style>
+  .home-recent li + li {
+    border-top: 1px dashed hsl(var(--border));
+  }
+
+  .home-recent-row {
+    display: grid;
+    grid-template-columns: 6.5rem minmax(0, 1fr);
+    gap: 1rem;
+    align-items: baseline;
+    padding: 0.75rem 0.25rem;
+  }
+
+  .home-recent-row time {
+    font-size: 0.8125rem;
+    font-variant-numeric: tabular-nums;
+    color: hsl(var(--muted-foreground));
+  }
+
+  .home-recent-title {
+    overflow-wrap: anywhere;
+    transition: color 200ms;
+  }
+
+  .home-recent-row:is(:hover, :focus-visible) .home-recent-title {
+    color: hsl(var(--primary));
+  }
+
+  .home-more {
+    margin-top: 1rem;
+    font-size: 0.875rem;
+    text-align: right;
+  }
+
+  @media (width <= 479px) {
+    .home-recent-row {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 0.125rem;
+    }
+  }
+</style>

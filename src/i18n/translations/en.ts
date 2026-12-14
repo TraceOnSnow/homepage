@@ -54,6 +54,12 @@ export const uiStrings: UIStrings = {
   'projects.challenge': 'Key challenge',
   'projects.stack': 'Stack',
   'projects.earlier': 'Earlier experiments',
+  'home.featuredProjects': 'Featured Projects',
+  'home.featuredPosts': 'Featured Posts',
+  'home.recentPosts': 'Recent Posts',
+  'home.allProjects': 'All projects',
+  'home.allPosts': 'All posts',
+  'home.about': 'About me',
 
   // Index pages
   'index.posts': 'posts',

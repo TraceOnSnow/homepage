@@ -75,6 +75,20 @@ export interface FeaturedSeriesItem {
   links?: FeaturedSeriesLinks;
 }
 
+/** Home page sections below the banner. Every part is optional; an empty part is not rendered. */
+export interface HomeConfig {
+  /** Short self-introduction, one paragraph per item. */
+  intro?: string[];
+  /** Project slugs from `src/data/projects.ts`, in display order. */
+  featuredProjects?: string[];
+  /** Article permalinks (`link`), in display order. */
+  featuredPosts?: string[];
+  /** How many of the newest articles the home page lists. @default 5 */
+  recentPosts?: number;
+}
+
+export type ResolvedHomeConfig = Required<HomeConfig>;
+
 /**
  * @deprecated Use FeaturedSeriesItem instead
  */
@@ -86,6 +100,7 @@ export type FeaturedSeries = FeaturedSeriesItem;
  */
 export type ResolvedSiteConfig = Omit<SiteBasicConfig, 'url'> & {
   site: string;
+  home: ResolvedHomeConfig;
   featuredCategories?: FeaturedCategory[];
   featuredSeries: FeaturedSeriesItem[];
 };
@@ -687,6 +702,7 @@ export interface WritingRoomConfig {
 
 export interface SiteYamlConfig {
   site: SiteBasicConfig;
+  home?: HomeConfig;
   featuredCategories?: FeaturedCategory[];
   /** Featured series configuration - supports array (multiple series) or single object (legacy) */
   featuredSeries?: FeaturedSeriesItem[] | FeaturedSeriesItem;

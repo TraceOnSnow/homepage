@@ -87,6 +87,12 @@ export const siteConfig: ResolvedSiteConfig = {
   defaultOgImage: yamlConfig.site.defaultOgImage,
   keywords: yamlConfig.site.keywords,
   breadcrumbHome: yamlConfig.site.breadcrumbHome,
+  home: {
+    intro: yamlConfig.home?.intro ?? [],
+    featuredProjects: yamlConfig.home?.featuredProjects ?? [],
+    featuredPosts: yamlConfig.home?.featuredPosts ?? [],
+    recentPosts: yamlConfig.home?.recentPosts ?? 5,
+  },
   featuredCategories: yamlConfig.featuredCategories,
   featuredSeries: featuredSeriesList,
   enableSlugTransliteration: yamlConfig.site.enableSlugTransliteration,

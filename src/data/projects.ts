@@ -12,6 +12,8 @@ export interface Project {
   title: string;
   /** One or two sentences: what it is. Shown on every card. */
   description: string;
+  /** One line for the home page card; taken from the description, not new claims. */
+  summary?: string;
   /** Primary destination of the cover link. */
   url: string;
   cover?: string;
@@ -34,6 +36,7 @@ export const projects: Project[] = [
   {
     slug: 'nanoparty',
     title: 'NanoParty',
+    summary: '自部署的网页聚会游戏房间：朋友们一边语音，一边进同一个房间玩猜词、诈唬、投票、卡牌和骰子游戏。',
     featured: true,
     meta: '个人项目 · 2026.11 起',
     description:
@@ -72,6 +75,7 @@ export const projects: Project[] = [
   {
     slug: 'steamguess',
     title: 'SteamGuess',
+    summary: '十次机会猜出一款 Steam 游戏，支持每日挑战、自由练习和 2–8 人房间。',
     featured: true,
     meta: '个人项目 · 2026.1 起',
     description:
@@ -98,6 +102,7 @@ export const projects: Project[] = [
   {
     slug: 'traceflow',
     title: 'TraceFlow：个人内容系统',
+    summary: '这个网站背后的内容系统：日常在 Obsidian 写笔记、记录作品，决定公开的内容再同步到网站。',
     featured: true,
     meta: '个人项目 · 2026.10 起',
     description:
