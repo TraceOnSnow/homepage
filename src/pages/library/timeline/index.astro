@@ -6,8 +6,8 @@ import Layout from '@layouts/Layout.astro';
 import TwoColumnLayout from '@layouts/TwoColumnLayout.astro';
 import { libraryConfig, siteConfig } from '@lib/config/site';
 import { type DatedWork, FINE_FROM_YEAR, longTimeline, timelineYears } from '@lib/library/timeline';
+import { loadTimelineWorks } from '@lib/library/timeline-works';
 import { defaultLocale } from '@/i18n';
-import { loadTimelineWorks } from './_works';
 
 if (!libraryConfig.enabled) return Astro.redirect('/404');
 const entries = await loadTimelineWorks(defaultLocale);

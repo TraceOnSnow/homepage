@@ -5,9 +5,9 @@ import Layout from '@layouts/Layout.astro';
 import TwoColumnLayout from '@layouts/TwoColumnLayout.astro';
 import { libraryConfig, siteConfig } from '@lib/config/site';
 import { dayLabel, timelineYears, yearTimeline } from '@lib/library/timeline';
+import { loadTimelineWorks } from '@lib/library/timeline-works';
 import { showsStatus, statusLabelKey } from '@lib/library/types';
 import { defaultLocale, t } from '@/i18n';
-import { loadTimelineWorks } from './_works';
 
 export async function getStaticPaths() {
   if (!libraryConfig.enabled) return [];
