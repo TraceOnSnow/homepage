@@ -46,8 +46,8 @@ export const enabledLocaleCodes = i18nConfig.locales.flatMap((locale) => (locale
 export const contentConfig: ResolvedContentConfig = normalizeContentConfig(yamlConfig.content);
 
 /**
- * Default article artwork when no custom list is configured: the theme's 21 images plus screenshots of
- * games from the media library (sources in docs/cover-sources.md). Keep the count in step with
+ * Default article artwork when no custom list is configured: the theme's 21 images plus illustrations
+ * credited in docs/cover-sources.md. Keep the count in step with
  * services/payload/src/lib/cover-pool.ts and public/img/cover/.
  */
 const BUILT_IN_COVER_COUNT = 142;
