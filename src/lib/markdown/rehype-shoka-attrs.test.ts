@@ -35,3 +35,12 @@ test('a trailing attribute after inline code still applies to the item', async (
   const html = await render('- 运行 `make` {.done}\n');
   assert.match(html, /<li class="done">运行 <code>make<\/code><\/li>/);
 });
+
+test('attribute syntax cannot add event handlers or script URLs', async () => {
+  const html = await render(
+    '[link](https://example.com){href=javascript:alert(1)}\n\n[x]{onclick=alert(1) srcdoc=x title=ok}\n',
+  );
+  assert.match(html, /href="https:\/\/example\.com\/?"/);
+  assert.doesNotMatch(html, /javascript:|onclick|srcdoc/);
+  assert.match(html, /title="ok"/);
+});
