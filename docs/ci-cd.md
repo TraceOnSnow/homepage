@@ -6,7 +6,7 @@
 
 ## 两条工作流
 
-- `.github/workflows/ci.yml`：PR、`main` 推送和手动运行都会检查主题、写作室、后台、SQLite、发布器及部署逻辑，并执行后台和静态站浏览器流程。随后构建 `linux/amd64` Payload 镜像，在一次性 Docker 卷中验证迁移、账号登录、公开读取、匿名权限、上传图片及重启持久化。
+- `.github/workflows/ci.yml`：PR、`main` 推送和手动运行都会检查主题、写作室、后台、SQLite、发布器及部署逻辑，并执行后台和静态站浏览器流程。这些检查分三个并行 job（主题与部署检查、后台检查与浏览器流程、静态站浏览器流程），各自安装依赖；三个都通过后才构建 `linux/amd64` Payload 镜像，在一次性 Docker 卷中验证迁移、账号登录、公开读取、匿名权限、上传图片及重启持久化。
 - 只有 `main` 的可信运行会推送镜像。构建后测试、推送的是同一个镜像，不在服务器重新构建。镜像位于 `ghcr.io/traceonsnow/homepage-payload`，artifact `release-<commit>-<attempt>` 中的 `release.json` 记录提交、镜像摘要、run ID 和尝试次数，保留 30 天。没有可变的 `latest` 部署入口。
 - `.github/workflows/deploy.yml`：只接受成功的本仓库 `main` CI run；拒绝 PR、失败运行、其他工作流、旧尝试的 artifact 和不匹配的镜像。生产部署串行运行，后来的请求不会取消执行中的部署。
 - `main` 的 push CI 成功会通过 `workflow_run` 自动触发；失败不部署，PR 不接触部署凭据。自动任务执行前确认发布提交仍是当前 `main`，过时版本跳过；手动任务仍允许选择可用旧版本。后台浏览器 CI 使用已构建的生产入口，避免开发编译消耗整体测试时间，失败截图和 trace 保留 7 天。
