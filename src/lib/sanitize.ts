@@ -149,6 +149,9 @@ export function stripHtmlToText(html: string, maxLength: number = 150): string {
  * @param maxLength 最大长度，默认150字符
  * @returns 提取的纯文本
  */
+/** Blockquote and list markers before a `:::` container fence (`> :::encrypted`, `- :::note`). */
+const CONTAINER_PREFIX = /^(?:(?:>|[-*+]|\d+[.)])[ \t]*)+/;
+
 export const extractTextFromMarkdown = (content: string, maxLength: number = 150): string => {
   if (!content) return '';
 
@@ -203,9 +206,10 @@ export const extractTextFromMarkdown = (content: string, maxLength: number = 150
             inCodeBlock = !inCodeBlock;
           } else if (!inCodeBlock) {
             const firstChar = line.charCodeAt(0);
-            // 检测 ::: 容器块边界 (encrypted, info, warning 等)
-            if (firstChar === 58 && line.charCodeAt(1) === 58 && line.charCodeAt(2) === 58) {
-              if (line.length > 3) containerDepth++;
+            // 检测 ::: 容器块边界 (encrypted, info, warning 等)；容器也可以写在引用或列表里
+            const bare = firstChar === 58 ? line : line.replace(CONTAINER_PREFIX, '');
+            if (bare.charCodeAt(0) === 58 && bare.charCodeAt(1) === 58 && bare.charCodeAt(2) === 58) {
+              if (bare.length > 3) containerDepth++;
               else if (containerDepth > 0) containerDepth--;
             } else if (containerDepth === 0) {
               // 跳过表格行 '|' 和单冒号 ':' 行
