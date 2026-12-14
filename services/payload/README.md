@@ -26,7 +26,7 @@ npm run dev
 
 ```sh
 # 在尚无 .env、数据库和非空上传目录的新服务中执行
-npm run import:legacy -- ../../legacy/zhiheng-homepage
+npm run import:legacy -- ../../legacy/old-site
 npm run dev
 ```
 
