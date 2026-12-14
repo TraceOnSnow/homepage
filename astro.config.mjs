@@ -36,6 +36,7 @@ import { rehypeImagePlaceholder } from './src/lib/markdown/rehype-image-placehol
 import { rehypeInternalLinks } from './src/lib/markdown/rehype-internal-links.ts';
 import { rehypeKatexSearch } from './src/lib/markdown/rehype-katex-search.ts';
 import { rehypeShokaAttrs } from './src/lib/markdown/rehype-shoka-attrs.ts';
+import { remarkCjkStrong } from './src/lib/markdown/remark-cjk-strong.ts';
 import { remarkEncryptedDirective } from './src/lib/markdown/remark-encrypted-directive.ts';
 import { remarkLinkEmbed } from './src/lib/markdown/remark-link-embed.ts';
 import { remarkContainerDirective, remarkLiteralDirectives } from './src/lib/markdown/remark-literal-directives.ts';
@@ -188,7 +189,7 @@ if (contentConfig.enableShokaContainers || contentConfig.enableShokaHexoTags || 
   ]);
 }
 // Obsidian notes repeat the post title as their first `# heading`; the layout already shows it.
-remarkPlugins.push(remarkStripTitleHeading, remarkShortInlineCode);
+remarkPlugins.push(remarkStripTitleHeading, remarkCjkStrong, remarkShortInlineCode);
 // remarkMath must run BEFORE ruby/spoiler/effects so that $...$ content
 // is already parsed into inlineMath/math nodes and won't be touched by text-scanning plugins.
 if (contentConfig.enableMath) remarkPlugins.push(remarkMath);
