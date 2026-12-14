@@ -283,6 +283,7 @@ export const uiStrings: UIStrings = {
   'footer.postCountTitle': 'Total posts',
   'footer.runningDays': 'Running for {days} days',
   'footer.wordUnit': 'words',
+  'footer.hourUnit': 'hours',
   'footer.postUnit': 'posts',
 
   // ── Analytics Stats ─────────────────────────────────────────

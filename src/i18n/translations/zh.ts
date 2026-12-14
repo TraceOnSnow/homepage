@@ -282,6 +282,7 @@ export const uiStrings = {
   'footer.postCountTitle': '文章总数',
   'footer.runningDays': '已运行 {days} 天',
   'footer.wordUnit': '字',
+  'footer.hourUnit': '小时',
   'footer.postUnit': '篇',
 
   // ── Analytics Stats ─────────────────────────────────────────

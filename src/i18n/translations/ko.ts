@@ -230,6 +230,7 @@ export const uiStrings = {
   'footer.postCountTitle': '총 게시물 수',
   'footer.runningDays': '{days}일째 가동 중',
   'footer.wordUnit': '자',
+  'footer.hourUnit': '시간',
   'footer.postUnit': '개',
 
   // ── Analytics Stats ─────────────────────────────────────────

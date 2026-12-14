@@ -232,6 +232,7 @@ export const uiStrings: UIStrings = {
   'footer.postCountTitle': '合計の投稿数',
   'footer.runningDays': '稼働して{days}日が経過',
   'footer.wordUnit': '文字',
+  'footer.hourUnit': '時間',
   'footer.postUnit': '投稿',
 
   // ── 解析の統計 ─────────────────────────────────────────
