@@ -448,7 +448,7 @@ colophon:
     authorship:
       label: 执笔
       exclusive: true
-      placement: [meta, seal, card]
+      placement: [meta, seal]
     notice:
       label: 阅读提示
       placement: [meta, banner]

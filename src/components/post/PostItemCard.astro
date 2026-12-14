@@ -139,7 +139,7 @@ const titleMorph = postTitleMorphName(slug);
       <div class="flex items-center gap-2">
         <a href={href} class="min-w-0 flex-1">
           <h2
-            class="text-primary hover:text-blue line-clamp-1 w-fit max-w-full truncate text-xl font-bold transition-colors duration-300"
+            class="text-primary hover:text-blue line-clamp-1 w-fit max-w-full truncate text-xl font-bold transition-colors duration-300 md:line-clamp-2 md:whitespace-normal md:text-lg"
             transition:name={titleMorph}
             transition:animate="initial"
             data-morph={titleMorph}
@@ -197,7 +197,7 @@ const titleMorph = postTitleMorphName(slug);
       href={href}
       tabindex="-1"
       aria-hidden="true"
-      class="absolute right-2 bottom-2"
+      class="absolute right-2 bottom-2 md:hidden"
     >
       <Button
         tabIndex={-1}
@@ -206,7 +206,7 @@ const titleMorph = postTitleMorphName(slug);
           'rounded-se-none rounded-es-none group-hover:translate-x-1',
         )}
       >
-        more...
+        {t(locale, 'post.readMore')}
       </Button>
     </a>
   </div>
