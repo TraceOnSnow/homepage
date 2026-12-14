@@ -81,7 +81,7 @@ const titleMorph = postTitleMorphName(slug);
     <ScrollableRow
       client:visible
       className="w-full"
-      innerClassName="items-center justify-between gap-4 w-full"
+      innerClassName="post-meta-row items-center justify-between gap-4 w-full"
       fadeWidth={20}
     >
       {
@@ -92,7 +92,7 @@ const titleMorph = postTitleMorphName(slug);
           </a>
         )
       }
-      <div class="text-muted-foreground flex shrink-0 items-center gap-3 text-xs">
+      <div class="post-meta-items text-muted-foreground flex shrink-0 items-center gap-3 text-xs">
         {
           date ? (
             <p class="flex-center gap-1 whitespace-nowrap">
@@ -176,8 +176,8 @@ const titleMorph = postTitleMorphName(slug);
       tags && tags.length > 0 && (
         <ScrollableRow
           client:visible
-          className="pt-1 pr-20 pb-1"
-          innerClassName="gap-2"
+          className="pt-1 pr-20 pb-1 md:pr-0"
+          innerClassName="post-tag-row gap-2"
           fadeWidth={16}
         >
           {tags.map((tag: string) => (
@@ -236,6 +236,30 @@ const titleMorph = postTitleMorphName(slug);
   @media (width <= 768px) {
     .post-item-cover {
       width: 30%;
+    }
+  }
+
+  /*
+   * Phones: the meta line and the tag line each keep one row. An item that does not fit wraps onto
+   * the hidden second row and disappears whole, instead of being cut mid-word at the cover's edge.
+   */
+  @media (width <= 768px) {
+    .post-item-card :global(.post-meta-items),
+    .post-item-card :global(.post-tag-row) {
+      flex-wrap: wrap;
+      overflow: hidden;
+      row-gap: 2rem;
+    }
+
+    /* The category stays; the stats after it shrink into the space that is left. */
+    .post-item-card :global(.post-meta-items) {
+      flex-shrink: 1;
+      min-width: 0;
+      height: 1rem;
+    }
+
+    .post-item-card :global(.post-tag-row) {
+      height: 1.375rem;
     }
   }
 
