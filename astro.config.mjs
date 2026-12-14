@@ -43,6 +43,7 @@ import { remarkIns, remarkMark } from './src/lib/markdown/remark-shoka-effects.t
 import { remarkShokaPreprocess } from './src/lib/markdown/remark-shoka-preprocess.ts';
 import { remarkShokaRuby } from './src/lib/markdown/remark-shoka-ruby.ts';
 import { remarkShokaSpoiler } from './src/lib/markdown/remark-shoka-spoiler.ts';
+import { remarkStripTitleHeading } from './src/lib/markdown/remark-strip-title-heading.ts';
 import { collapsibleCodeTransformer } from './src/lib/markdown/shiki-collapsible-transformer.ts';
 import { shokaMetaTransformer } from './src/lib/markdown/shiki-meta-transformer.ts';
 import { SHIKI_THEMES } from './src/lib/markdown/shiki-themes.ts';
@@ -185,6 +186,8 @@ if (contentConfig.enableShokaContainers || contentConfig.enableShokaHexoTags || 
     },
   ]);
 }
+// Obsidian notes repeat the post title as their first `# heading`; the layout already shows it.
+remarkPlugins.push(remarkStripTitleHeading);
 // remarkMath must run BEFORE ruby/spoiler/effects so that $...$ content
 // is already parsed into inlineMath/math nodes and won't be touched by text-scanning plugins.
 if (contentConfig.enableMath) remarkPlugins.push(remarkMath);
