@@ -166,10 +166,16 @@ class PublicationTests(unittest.TestCase):
         with patch.object(publisher.urllib.request, 'urlopen', side_effect=error):
             with self.assertRaises(publisher.urllib.error.HTTPError):
                 publisher.read_cover_pool()
-        for covers in [['javascript:alert(1)'], ['https://owner:secret@example.test/a.webp']]:
+        for covers in [['javascript:alert(1)'], ['https://owner:secret@example.test/a.webp'], ['/img/cover/0.webp'],
+                       ['/img/cover/../1.webp'], ['/img/other/1.webp'], ['/img/cover/1.webp?x']]:
             with patch.object(publisher.urllib.request, 'urlopen', return_value=io.BytesIO(json.dumps({'version': 1, 'covers': covers}).encode())):
                 with self.assertRaises(ValueError):
                     publisher.read_cover_pool()
+
+    def test_built_in_cover_paths_pass_whatever_their_number(self):
+        pool = {'version': 1, 'covers': ['/img/cover/1.webp', '/img/cover/21.webp', '/img/cover/142.webp']}
+        with patch.object(publisher.urllib.request, 'urlopen', return_value=io.BytesIO(json.dumps(pool).encode())):
+            self.assertEqual(publisher.read_cover_pool(), pool)
 
     def test_deleted_pool_images_keep_settings_and_allow_frontend_default_fallback(self):
         pool = {'version': 1, 'covers': [], 'includeBuiltIn': False, 'mediaIds': [9], 'images': []}

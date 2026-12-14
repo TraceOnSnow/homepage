@@ -89,6 +89,10 @@ def read_works():
     return docs, hashlib.sha256(json.dumps(docs, sort_keys=True, ensure_ascii=False).encode()).hexdigest()
 
 
+# Covers shipped with the site in public/img/cover/; the CMS decides how many exist.
+BUILT_IN_COVER = re.compile(r'/img/cover/[1-9][0-9]{0,2}\.webp')
+
+
 def read_cover_pool():
     """Read selected public cover settings; only legacy missing routes fall back."""
     try:
@@ -105,7 +109,7 @@ def read_cover_pool():
             or any(not isinstance(url, str) or len(url) > 4096 for url in covers)):
         raise ValueError('Invalid cover list; keeping existing site')
     for url in covers:
-        if url in {'/img/cover/' + str(n) + '.webp' for n in range(1, 22)}:
+        if BUILT_IN_COVER.fullmatch(url):
             continue
         parsed = urllib.parse.urlsplit(url)
         if parsed.scheme not in ('http', 'https') or not parsed.hostname or parsed.username or parsed.password:
