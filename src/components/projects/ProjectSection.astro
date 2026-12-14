@@ -4,6 +4,7 @@ import { Badge } from '@components/ui/badge';
 import Divider from '@components/ui/divider';
 import { type Project, projects } from '@/data/projects';
 import { localizedPath, t } from '@/i18n';
+import { siteConfig } from '@/lib/config/site';
 import { getPostSlug, getSortedPosts } from '@/lib/content';
 
 interface Props {
@@ -21,7 +22,17 @@ const articleFor = (project: Project) => {
 const linkAttrs = (url: string) =>
   url.startsWith('/') ? { href: localizedPath(url, locale) } : { href: url, target: '_blank', rel: 'noopener noreferrer' };
 
-const featured = projects.filter((project) => project.featured);
+// The home page's featured projects lead, in the same order; the rest keep their order in projects.ts.
+const homeOrder = siteConfig.home.featuredProjects;
+const rank = (project: Project) => {
+  const index = homeOrder.indexOf(project.slug);
+  return index === -1 ? homeOrder.length : index;
+};
+const featured = projects
+  .filter((project) => project.featured)
+  .map((project, index) => ({ project, index }))
+  .sort((a, b) => rank(a.project) - rank(b.project) || a.index - b.index)
+  .map(({ project }) => project);
 const earlier = projects.filter((project) => !project.featured);
 ---
 
@@ -30,19 +41,21 @@ const earlier = projects.filter((project) => !project.featured);
 
   <div class="mt-4 flex flex-col gap-10">
     {featured.map((project) => (
-      <article class="project-feature min-w-0" id={project.slug} data-project-slug={project.slug}>
-        <a {...linkAttrs(project.url)} class="bangumi-card group project-feature-cover"
-          aria-label={t(locale, 'projects.open', { title: project.title })}>
-          <div class="bangumi-poster project-poster">
-            {project.cover ? (
+      <article class:list={['project-feature min-w-0', !project.cover && 'project-feature-text']} id={project.slug} data-project-slug={project.slug}>
+        {project.cover ? (
+          <a {...linkAttrs(project.url)} class="bangumi-card group project-feature-cover"
+            aria-label={t(locale, 'projects.open', { title: project.title })}>
+            <div class="bangumi-poster project-poster">
               <img src={project.cover} alt={project.coverAlt ?? ''} width="1024" height="640" loading="lazy" decoding="async" />
-            ) : (
-              <span class="project-initials flex size-full items-center justify-center px-5 text-center font-semibold font-mono text-muted-foreground text-xl" aria-hidden="true" data-initials={project.title.slice(0, 2).toUpperCase()}></span>
-            )}
-          </div>
-        </a>
+            </div>
+          </a>
+        ) : (
+          <a {...linkAttrs(project.url)} class="project-title-link">
+            <h3 class="break-words font-semibold text-foreground text-lg">{project.title}</h3>
+          </a>
+        )}
         <div class="min-w-0">
-          <h3 class="break-words font-semibold text-foreground text-lg">{project.title}</h3>
+          {project.cover && <h3 class="break-words font-semibold text-foreground text-lg">{project.title}</h3>}
           {project.meta && <p class="mt-0.5 text-muted-foreground text-xs">{project.meta}</p>}
           <p class="mt-2 break-words text-sm leading-relaxed">{project.description}</p>
 
@@ -86,21 +99,13 @@ const earlier = projects.filter((project) => !project.featured);
   {earlier.length > 0 && (
     <>
       <h3 class="mt-12 mb-4 font-semibold text-muted-foreground text-sm">{t(locale, 'projects.earlier')}</h3>
-      <div class="project-grid grid gap-x-5 gap-y-6">
+      <div class="project-grid grid gap-x-6 gap-y-5">
         {earlier.map((project) => (
           <article class="min-w-0" id={project.slug} data-project-slug={project.slug}>
-            <a {...linkAttrs(project.url)} class="bangumi-card group"
-              aria-label={t(locale, 'projects.open', { title: project.title })}>
-              <div class="bangumi-poster project-poster">
-                {project.cover ? (
-                  <img src={project.cover} alt={project.coverAlt ?? ''} width="1024" height="640" loading="lazy" decoding="async" />
-                ) : (
-                  <span class="project-initials flex size-full items-center justify-center px-5 text-center font-semibold font-mono text-muted-foreground text-xl" aria-hidden="true" data-initials={project.title.slice(0, 2).toUpperCase()}></span>
-                )}
-              </div>
-              <h3 class="bangumi-title break-words" title={project.title}>{project.title}</h3>
+            <a {...linkAttrs(project.url)} class="project-title-link">
+              <h4 class="break-words font-semibold text-foreground">{project.title}</h4>
             </a>
-            <p class="mt-2 break-words text-muted-foreground text-sm leading-relaxed">{project.description}</p>
+            <p class="mt-1 break-words text-muted-foreground text-sm leading-relaxed">{project.description}</p>
             <ArticleNote article={articleFor(project)} />
           </article>
         ))}
@@ -115,16 +120,27 @@ const earlier = projects.filter((project) => !project.featured);
     scroll-margin-top: 5rem;
   }
 
-  /* Decorative stand-in for a missing cover, drawn by CSS so it is not read as part of the link's label. */
-  .project-initials::before {
-    content: attr(data-initials);
-  }
-
   .project-feature {
     display: grid;
     grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
     gap: 1.5rem;
     align-items: start;
+  }
+
+  /* Without a screenshot the write-up takes the whole row; an empty grey box would read as unfinished. */
+  .project-feature-text {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
+
+  .project-title-link {
+    display: block;
+    width: fit-content;
+    max-width: 100%;
+  }
+
+  .project-title-link:hover :is(h3, h4) {
+    color: hsl(var(--primary));
   }
 
   /* Long write-ups keep their screenshot in view on wide screens. */
@@ -189,13 +205,6 @@ const earlier = projects.filter((project) => !project.featured);
   }
 
   @media (width <= 767px) {
-    .project-grid {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      column-gap: 0.75rem;
-    }
-  }
-
-  @media (width <= 359px) {
     .project-grid {
       grid-template-columns: minmax(0, 1fr);
     }
