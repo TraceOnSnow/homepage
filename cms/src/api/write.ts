@@ -20,7 +20,7 @@ import type { BlogSchema } from '@/types';
 /** Zod schema for write post request validation */
 const writePostRequestSchema = z.object({
   postId: z.string().min(1, 'postId is required'),
-  frontmatter: z.record(z.unknown()),
+  frontmatter: z.record(z.string(), z.unknown()),
   content: z.string(),
   categoryMappings: z.record(z.string(), z.string()).optional(),
 });
@@ -38,7 +38,7 @@ export async function writeHandler(c: Context) {
     const parseResult = writePostRequestSchema.safeParse(rawBody);
 
     if (!parseResult.success) {
-      const errorMessage = parseResult.error.errors.map((e) => e.message).join(', ');
+      const errorMessage = parseResult.error.issues.map((e) => e.message).join(', ');
       return c.json({ error: errorMessage }, 400);
     }
 

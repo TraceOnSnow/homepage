@@ -13,7 +13,7 @@ export const postSchema = z.object({
   description: z.string().nullish(),
   tags: z.array(z.string()).nullish(),
   categories: z.union([z.array(z.string()), z.array(z.array(z.string()))]).nullish(),
-  frontmatter: z.record(z.unknown()).nullish(),
+  frontmatter: z.record(z.string(), z.unknown()).nullish(),
   cover: z.union([z.number(), z.object({ url: z.string().nullish() })]).nullish(),
   _status: z.literal('published'),
   deletedAt: z.null().optional(),
