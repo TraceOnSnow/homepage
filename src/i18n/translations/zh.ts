@@ -50,7 +50,7 @@ export const uiStrings = {
   'projects.title': '项目',
   'projects.open': '访问项目：{title}',
   'projects.built': '做了什么',
-  'projects.challenge': '难点',
+  'projects.challenge': '难点：{title}',
   'projects.stack': '技术栈',
   'projects.earlier': '早期尝试',
   'home.featuredProjects': '精选项目',

@@ -86,7 +86,7 @@ const earlier = projects.filter((project) => !project.featured);
 
           {project.challenge && (
             <div class="project-challenge">
-              <h4 class="font-semibold text-sm">{t(locale, 'projects.challenge')}：{project.challenge.title}</h4>
+              <h4 class="font-semibold text-sm">{t(locale, 'projects.challenge', { title: project.challenge.title })}</h4>
               <p class="mt-1 break-words text-muted-foreground text-sm leading-relaxed">{project.challenge.body}</p>
             </div>
           )}
