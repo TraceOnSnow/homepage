@@ -100,6 +100,11 @@
       box-shadow 0.2s ease;
   }
 
+  /* Set by remark-short-inline-code for code that fits on a phone line, e.g. tags like `#喜加一`. */
+  :not(pre) > code.code-nowrap {
+    white-space: nowrap;
+  }
+
   :not(pre) > code:hover {
     background: hsl(var(--primary) / 0.12);
     border-color: hsl(var(--primary) / 0.2);
