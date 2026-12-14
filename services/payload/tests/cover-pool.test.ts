@@ -18,12 +18,12 @@ const temporary = async (run: (directory: string) => Promise<void>) => {
   try { await run(directory) } finally { await rm(directory, { recursive: true, force: true }) }
 }
 
-test('missing settings preserve 21 originals without upload; public output selects only requested media', () => temporary(async directory => {
+test('missing settings preserve the built-in images without upload; public output selects only requested media', () => temporary(async directory => {
   const initial = await readCoverPool(directory, async () => { throw new Error('No media query needed') })
   assert.deepEqual(initial.covers, BUILT_IN_COVERS)
   assert.equal(initial.includeBuiltIn, true); assert.deepEqual(initial.images, [])
   const saved = await saveCoverPool(directory, { revision: initial.revision, includeBuiltIn: true, mediaIds: [1] }, media)
-  assert.equal(saved.covers.length, 22)
+  assert.equal(saved.covers.length, BUILT_IN_COVERS.length + 1)
   assert.deepEqual(saved.images, [{ id: 1, url: documents[0].url, alt: documents[0].alt, width: 500, height: 300, updatedAt: documents[0].updatedAt }])
   assert.equal((await stat(path.join(directory, '.cover-pool.json'))).mode & 0o777, 0o600)
   assert.deepEqual(await readCoverPool(directory, media), saved)
@@ -78,13 +78,13 @@ test('corrupt/oversized config and symlinks fail closed and preserve unrelated t
 }))
 
 
-test('built-in images support individual selection and old settings still mean all 21', () => temporary(async directory => {
+test('built-in images support individual selection and old settings still mean all of them', () => temporary(async directory => {
   const current = await readCoverPool(path.join(directory, 'new-media-directory'), media)
-  assert.equal(current.covers.length, 21)
+  assert.equal(current.covers.length, BUILT_IN_COVERS.length)
   const subset = await saveCoverPool(directory, { revision: current.revision, includeBuiltIn: true, builtInIds: [2, 7], mediaIds: [] }, media)
   assert.deepEqual(subset.covers, ['/img/cover/2.webp', '/img/cover/7.webp'])
   assert.deepEqual(subset.builtInIds, [2, 7])
-  for (const builtInIds of [[0], [22], [1, 1], ['2'], [1.5], [], null]) {
+  for (const builtInIds of [[0], [BUILT_IN_COVERS.length + 1], [1, 1], ['2'], [1.5], [], null]) {
     assert.throws(() => validateCoverPoolPatch({ revision: subset.revision, includeBuiltIn: true, mediaIds: [], builtInIds }), CoverPoolError)
   }
   const original = await saveCoverPool(directory, { revision: subset.revision, includeBuiltIn: true, mediaIds: [] }, media)

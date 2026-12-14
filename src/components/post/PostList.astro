@@ -1,7 +1,7 @@
 ---
 import EmptySvg from '@components/svg/EmptySvg';
 import { resolveArticleCover } from '@lib/covers/data';
-import { loadArticleCoverPool } from '@lib/covers/server';
+import { loadArticleCoverPool, loadPoolCoverAssignments } from '@lib/covers/server';
 import { loadLibraryWorks } from '@lib/library/server';
 import type { Page } from 'astro';
 import type { BlogPost, PostCardData } from 'types/blog';
@@ -19,7 +19,9 @@ interface Props {
 
 const { posts, page, showPaginator = true, baseUrl, isHomePage = false } = Astro.props;
 const locale = getLocaleFromUrl(Astro.url.pathname);
-const [coverPool, works] = posts?.length ? await Promise.all([loadArticleCoverPool(), loadLibraryWorks()]) : [[], []];
+const [coverPool, works, assignments] = posts?.length
+  ? await Promise.all([loadArticleCoverPool(), loadLibraryWorks(), loadPoolCoverAssignments()])
+  : [[], [], undefined];
 const payloadMode = import.meta.env.CONTENT_SOURCE === 'payload';
 ---
 
@@ -39,7 +41,7 @@ const payloadMode = import.meta.env.CONTENT_SOURCE === 'payload';
           <PostItemCard
             key={post.slug}
             data={post}
-            artwork={resolveArticleCover(post, works, coverPool, payloadMode)}
+            artwork={resolveArticleCover(post, works, coverPool, payloadMode, assignments)}
           />
         ))}
       </div>

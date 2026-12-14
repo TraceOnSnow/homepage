@@ -45,8 +45,13 @@ export const enabledLocaleCodes = i18nConfig.locales.flatMap((locale) => (locale
 /** Content processing flags with field-level defaults applied. */
 export const contentConfig: ResolvedContentConfig = normalizeContentConfig(yamlConfig.content);
 
-/** Default article artwork, including the theme's 21 built-in images when no custom list is configured. */
-const BUILT_IN_COVERS = Array.from({ length: 21 }, (_, i) => `/img/cover/${i + 1}.webp`);
+/**
+ * Default article artwork when no custom list is configured: the theme's 21 images plus illustrations
+ * credited in docs/cover-sources.md. Keep the count in step with
+ * services/payload/src/lib/cover-pool.ts and public/img/cover/.
+ */
+const BUILT_IN_COVER_COUNT = 142;
+const BUILT_IN_COVERS = Array.from({ length: BUILT_IN_COVER_COUNT }, (_, i) => `/img/cover/${i + 1}.webp`);
 export const defaultCoverList = yamlConfig?.defaultCoverList?.length ? yamlConfig.defaultCoverList : BUILT_IN_COVERS;
 
 /** Default motion level and sakura effect switches with field-level defaults applied. */
@@ -87,6 +92,16 @@ export const siteConfig: ResolvedSiteConfig = {
   defaultOgImage: yamlConfig.site.defaultOgImage,
   keywords: yamlConfig.site.keywords,
   breadcrumbHome: yamlConfig.site.breadcrumbHome,
+  home: {
+    intro: yamlConfig.home?.intro ?? [],
+    featuredProjects: yamlConfig.home?.featuredProjects ?? [],
+    featuredPosts: yamlConfig.home?.featuredPosts ?? [],
+    recentPosts: yamlConfig.home?.recentPosts ?? 5,
+    favoriteWorks: yamlConfig.home?.favoriteWorks && {
+      minRating: yamlConfig.home.favoriteWorks.minRating,
+      limit: yamlConfig.home.favoriteWorks.limit ?? 12,
+    },
+  },
   featuredCategories: yamlConfig.featuredCategories,
   featuredSeries: featuredSeriesList,
   enableSlugTransliteration: yamlConfig.site.enableSlugTransliteration,

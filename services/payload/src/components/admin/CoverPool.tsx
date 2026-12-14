@@ -3,6 +3,7 @@
 import Link from 'next/link'
 import { useCallback, useEffect, useState } from 'react'
 import { useDocumentDrawer, useListDrawer } from '@payloadcms/ui'
+import { BUILT_IN_COVER_COUNT } from '@/lib/built-in-covers'
 import type { CoverPoolImage, CoverPoolSnapshot } from '@/lib/cover-pool'
 import { shouldConfirmWorkNavigation } from '@/lib/works-table'
 import type { Media } from '@/payload-types'
@@ -15,7 +16,7 @@ async function requestPool(method = 'GET', body?: unknown): Promise<CoverPoolSna
   if (!response.ok) throw new Error(result.error || '封面池读取失败，请稍后重试。')
   return result
 }
-const builtInIDs = Array.from({ length: 21 }, (_, index) => index + 1)
+const builtInIDs = Array.from({ length: BUILT_IN_COVER_COUNT }, (_, index) => index + 1)
 const sameSelection = (base: CoverPoolSnapshot | null, includeBuiltIn: boolean, ids: number[], builtIns: number[]) =>
   !!base && base.includeBuiltIn === includeBuiltIn && JSON.stringify(base.mediaIds) === JSON.stringify(ids) && JSON.stringify(base.builtInIds ?? builtInIDs) === JSON.stringify(builtIns)
 
@@ -95,7 +96,7 @@ export function CoverPool() {
     {base && <>
       <label className="cover-pool__toggle"><input type="checkbox" checked={includeBuiltIn} disabled={busy} onChange={event => setIncludeBuiltIn(event.target.checked)} />使用原有动漫默认图（下方可逐张选择）</label>
       {includeBuiltIn && <div className="cover-pool__grid cover-pool__built-in" aria-label="原有默认封面">
-        {Array.from({ length: 21 }, (_, index) => <div key={index}><img src={`/img/cover/${index + 1}.webp`} alt={`原有默认封面 ${index + 1}`} loading="lazy" /><label><input type="checkbox" aria-label={`使用默认图 ${index + 1}`} disabled={busy} checked={builtIns.includes(index + 1)} onChange={event => setBuiltIns(current => event.target.checked ? [...current, index + 1].sort((a, b) => a - b) : current.filter(id => id !== index + 1))} />默认图 {index + 1}</label></div>)}
+        {builtInIDs.map((_, index) => <div key={index}><img src={`/img/cover/${index + 1}.webp`} alt={`原有默认封面 ${index + 1}`} loading="lazy" /><label><input type="checkbox" aria-label={`使用默认图 ${index + 1}`} disabled={busy} checked={builtIns.includes(index + 1)} onChange={event => setBuiltIns(current => event.target.checked ? [...current, index + 1].sort((a, b) => a - b) : current.filter(id => id !== index + 1))} />默认图 {index + 1}</label></div>)}
       </div>}
       <h2>已选媒体（{ids.length} / 200）</h2>
       {!ids.length && <p>尚未选择上传图片。</p>}

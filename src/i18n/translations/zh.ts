@@ -53,6 +53,14 @@ export const uiStrings = {
   'projects.challenge': '难点',
   'projects.stack': '技术栈',
   'projects.earlier': '早期尝试',
+  'home.featuredProjects': '精选项目',
+  'home.featuredPosts': '精选文章',
+  'home.recentPosts': '近期文章',
+  'home.allProjects': '全部项目',
+  'home.allPosts': '全部文章',
+  'home.about': '关于我',
+  'home.favoriteWorks': '喜欢的作品',
+  'home.allWorks': '媒体库',
 
   // Index pages
   'index.posts': '篇文章',

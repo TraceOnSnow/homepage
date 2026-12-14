@@ -1,0 +1,79 @@
+---
+import Divider from '@components/ui/divider';
+import { siteConfig } from '@constants/site-config';
+import { projects } from '@/data/projects';
+import { localizedPath, t } from '@/i18n';
+
+interface Props {
+  locale: string;
+}
+const { locale } = Astro.props;
+const projectsUrl = localizedPath('/projects', locale);
+const picked = siteConfig.home.featuredProjects.flatMap((slug) => {
+  const project = projects.find((item) => item.slug === slug);
+  if (!project) throw new Error(`home.featuredProjects: unknown project "${slug}".`);
+  return [project];
+});
+---
+
+{picked.length > 0 && (
+  <section data-home-projects>
+    <Divider>{t(locale, 'home.featuredProjects')}</Divider>
+    <ul class="home-projects">
+      {picked.map((project) => (
+        <li class="min-w-0">
+          <a href={`${projectsUrl}#${project.slug}`} class="bangumi-card group home-project">
+            <div class="bangumi-poster home-project-poster">
+              {project.cover && <img src={project.cover} alt="" width="1024" height="640" loading="lazy" decoding="async" />}
+            </div>
+            <div class="min-w-0">
+              <h3 class="bangumi-title break-words">{project.title}</h3>
+              <p class="mt-1 break-words text-muted-foreground text-sm leading-relaxed">{project.summary ?? project.description}</p>
+            </div>
+          </a>
+        </li>
+      ))}
+    </ul>
+    <p class="home-more"><a href={projectsUrl} class="text-primary underline-offset-4 hover:underline">{t(locale, 'home.allProjects')} →</a></p>
+  </section>
+)}
+
+<style>
+  .home-projects {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 1.25rem;
+  }
+
+  .home-project {
+    gap: 0.75rem;
+  }
+
+  .home-project-poster {
+    aspect-ratio: 16 / 10;
+  }
+
+  .home-project-poster img {
+    object-fit: contain;
+  }
+
+  .home-more {
+    margin-top: 1rem;
+    font-size: 0.875rem;
+    text-align: right;
+  }
+
+  /* One project per row on narrow screens: screenshot beside the text, so three cards stay within one screen. */
+  @media (width <= 767px) {
+    .home-projects {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 1rem;
+    }
+
+    .home-project {
+      display: grid;
+      grid-template-columns: 7.5rem minmax(0, 1fr);
+      align-items: start;
+    }
+  }
+</style>

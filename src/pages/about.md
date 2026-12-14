@@ -1,6 +1,6 @@
 ---
 layout: ../layouts/PageLayout.astro
-title: "About"
+title: "关于"
 coverTitle: "关于我"
 date: 2026-10-13
 description: "TraceOnSnow 的个人网站"

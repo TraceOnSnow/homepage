@@ -1,20 +1,21 @@
 ---
+import HomeIntro from '@components/home/HomeIntro.astro';
+import HomeProjects from '@components/home/HomeProjects.astro';
+import HomeRecentPosts from '@components/home/HomeRecentPosts.astro';
+import HomeWorks from '@components/home/HomeWorks.astro';
 import HomeSider from '@components/layout/HomeSider.astro';
 import PostList from '@components/post/PostList.astro';
 import Cover from '@components/ui/cover/Cover.astro';
-import { CONTENT_PADDING, PAGINATION } from '@constants/layout';
+import { CONTENT_PADDING } from '@constants/layout';
 import { seoConfig, siteConfig, socialConfig } from '@constants/site-config';
 import Layout from '@layouts/Layout.astro';
 import TwoColumnLayout from '@layouts/TwoColumnLayout.astro';
-import { getHomePagePosts } from '@lib/content';
+import { getHomePagePosts, getPostSlug } from '@lib/content';
 import { toPostCardDataList } from '@lib/content/transforms';
 import { buildSiteGraph, serializeJsonLd } from '@lib/seo/structured-data';
-import { pagedPath } from '@lib/url';
-import type { Page } from 'astro';
-import type { BlogPost } from 'types/blog';
 // import CategoryCards from '@/components/post/CategoryCards.astro';
 import Divider from '@/components/ui/divider';
-import { defaultLocale, getHtmlLang, localizedPath, t } from '@/i18n';
+import { defaultLocale, getHtmlLang, t } from '@/i18n';
 
 interface Props {
   locale?: string;
@@ -23,37 +24,22 @@ interface Props {
 // Root pages render the default locale; `[lang]/` mirrors pass their locale in explicitly.
 const { locale = defaultLocale } = Astro.props;
 
-// 使用优化的单次查询获取所有首页数据
+// Featured series and sticky posts keep their theme behavior; everything else feeds the two article sections.
 const { highlightedPosts, stickyPosts: normalStickyPosts, regularPosts } = await getHomePagePosts(locale);
-
-// 将高亮系列文章放在置顶列表开头（转换为卡片数据）
 const stickyPosts = toPostCardDataList([...highlightedPosts, ...normalStickyPosts], locale);
 
-// 首页显示前N篇普通文章（不含系列文章）
-const { pageSize } = PAGINATION;
-const regularPostsSlice = regularPosts.slice(0, pageSize);
-const posts = toPostCardDataList(regularPostsSlice, locale);
-const totalRegularPosts = regularPosts.length;
-
-const homeUrl = localizedPath('/', locale);
-const postsBaseUrl = localizedPath('/posts', locale);
-
-const page: Page<BlogPost> = {
-  data: regularPostsSlice,
-  start: 0,
-  end: Math.min(pageSize - 1, regularPostsSlice.length - 1),
-  size: pageSize,
-  total: totalRegularPosts,
-  currentPage: 1,
-  lastPage: Math.ceil(totalRegularPosts / pageSize),
-  url: {
-    current: homeUrl,
-    prev: undefined,
-    next: totalRegularPosts > pageSize ? pagedPath(postsBaseUrl, 2) : undefined,
-    first: homeUrl,
-    last: pagedPath(postsBaseUrl, Math.ceil(totalRegularPosts / pageSize)),
-  },
-};
+// Featured articles follow the order in site.yaml. A permalink that is not published yet is skipped, not an error:
+// the list lives in Git while articles are published from the CMS.
+const { featuredPosts: featuredLinks, recentPosts: recentCount } = siteConfig.home;
+const featuredEntries = featuredLinks.flatMap((link) => {
+  const post = regularPosts.find((item) => getPostSlug(item) === link);
+  return post ? [post] : [];
+});
+const featuredPosts = toPostCardDataList(featuredEntries, locale);
+const recentPosts = toPostCardDataList(
+  regularPosts.filter((post) => !featuredEntries.includes(post)).slice(0, recentCount),
+  locale,
+);
 
 // WebSite + Person structured data, from site.yaml (keywords only when configured).
 const siteGraph = buildSiteGraph(
@@ -79,14 +65,22 @@ const siteGraph = buildSiteGraph(
     <div
       class={`bg-gradient-start shadow-box tablet:shadow-none flex flex-col gap-4 overflow-clip ${CONTENT_PADDING.standard}`}
     >
+      <HomeIntro locale={locale} />
+      <HomeProjects locale={locale} />
       {stickyPosts.length > 0 && (
         <>
           <Divider>{t(locale, 'post.stickyPosts')}</Divider>
           <PostList posts={stickyPosts} showPaginator={false} />
         </>
       )}
-      <Divider>{t(locale, 'post.postList')}</Divider>
-      <PostList posts={posts} page={page} showPaginator={true} baseUrl={postsBaseUrl} isHomePage={true} />
+      {featuredPosts.length > 0 && (
+        <>
+          <Divider>{t(locale, 'home.featuredPosts')}</Divider>
+          <PostList posts={featuredPosts} showPaginator={false} />
+        </>
+      )}
+      <HomeRecentPosts locale={locale} posts={recentPosts} />
+      <HomeWorks locale={locale} />
       {/* 按当前要求暂时停用精选分类，保留代码以便恢复。
       {!!siteConfig?.featuredCategories?.length && (
         <>

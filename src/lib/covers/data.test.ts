@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { publicLibraryWork } from '../library/data';
 import type { LibraryWork } from '../library/types';
-import { articleCoverIdentity, resolveArticleCover } from './data';
+import { articleCoverIdentity, assignPoolCovers, resolveArticleCover } from './data';
 
 const pool = ['/img/cover/1.webp', '/img/cover/2.webp', '/img/cover/3.webp'];
 const work: LibraryWork = {
@@ -71,4 +71,33 @@ test('multiple explicitly related Works choose the canonical relation then stabl
     resolveArticleCover(post, [legacy, work, other], pool, false),
   );
   assert.equal(resolveArticleCover(post, [{ ...work, coverUrl: undefined }], pool, true).source, 'pool');
+});
+
+test('pool articles each get their own image, and a newer article never moves an older one', () => {
+  const wide = Array.from({ length: 12 }, (_, index) => `/img/cover/${index + 1}.webp`);
+  const posts = Array.from({ length: 10 }, (_, index) => ({ slug: `post-${index}`, date: new Date(2026, 0, index + 1) }));
+  const first = assignPoolCovers(posts, [], wide, true);
+  assert.equal(new Set(first.values()).size, posts.length);
+  const later = assignPoolCovers([...posts, { slug: 'newest', date: new Date(2026, 5, 1) }], [], wide, true);
+  for (const [identity, src] of first) assert.equal(later.get(identity), src);
+  assert.equal(resolveArticleCover(posts[3], [], wide, true, first).src, first.get('post:post-3'));
+
+  // Articles with their own artwork take nothing from the pool; translations share one image.
+  const mixed = assignPoolCovers(
+    [
+      { slug: 'manual', cover: '/manual.webp', date: new Date(2026, 0, 1) },
+      { slug: 'review', payloadId: 7, date: new Date(2026, 0, 2) },
+      { slug: 'note', payloadId: 9, payloadIds: [9, 10], date: new Date(2026, 0, 3) },
+      { slug: 'en/note', payloadId: 10, payloadIds: [9, 10], date: new Date(2026, 0, 3) },
+    ],
+    [work],
+    wide,
+    true,
+  );
+  assert.deepEqual([...mixed.keys()], ['payload:9']);
+
+  // A pool smaller than the list still gives everyone an image.
+  const small = assignPoolCovers(posts, [], pool, true);
+  assert.equal(small.size, posts.length);
+  assert.ok([...small.values()].every((src) => pool.includes(src)));
 });
