@@ -115,29 +115,20 @@
   .clip-path-post-img-right {
     clip-path: polygon(0 0%, 100% 0%, 100% 100%, 8% 100%);
   }
+  /* Wordmark: the same rounded face as the banner title, in the header's own text color. */
   .logo-text {
-    font-size: 2rem;
-    text-shadow:
-      3px 4px 2px #060000,
-      -1px -1px 0px #ffffff;
-    text-transform: uppercase;
-    letter-spacing: 1px;
-    line-height: 0.95;
-    text-align: center;
-    font-family: "Bear Days", sans-serif;
+    font-family: "寒蝉全圆体", sans-serif;
+    font-size: 1.5rem;
     font-weight: 700;
-    color: #e9546b;
+    letter-spacing: 0.02em;
+    line-height: 1;
+    color: inherit;
   }
-}
-
-.dark .logo-text {
-  color: #ed788c;
 }
 
 @media (width <= 992px) {
   #site-header .logo-text {
-    font-size: clamp(1rem, 5.5vw, 1.5rem);
-    letter-spacing: 0.025em;
+    font-size: clamp(1.125rem, 5vw, 1.375rem);
     white-space: nowrap;
   }
 }

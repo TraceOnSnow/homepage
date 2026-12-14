@@ -29,12 +29,44 @@ export function stableCoverIndex(identity: string, length: number): number {
   return length ? (hash >>> 0) % length : 0;
 }
 
+/** Articles that fall back to the pool, keyed by {@link articleCoverIdentity}, each with its own image. */
+export type PoolCoverAssignments = ReadonlyMap<string, string>;
+
+/**
+ * Give every pool article a different image while the pool is large enough.
+ * Articles are placed oldest first: each takes its hashed slot, or the next free one, so publishing a
+ * new article never changes the image of an older one. Once the pool is used up, later articles share.
+ */
+export function assignPoolCovers(
+  posts: (ArticleCoverInput & { date: Date })[],
+  works: LibraryWork[],
+  pool: string[],
+  payloadMode: boolean,
+): Map<string, string> {
+  const assigned = new Map<string, string>();
+  if (!pool.length) return assigned;
+  const taken = new Set<number>();
+  const ordered = posts
+    .filter((post) => resolveArticleCover(post, works, pool, payloadMode).source === 'pool')
+    .map((post) => ({ identity: articleCoverIdentity(post), time: post.date.getTime() }))
+    .sort((a, b) => a.time - b.time || a.identity.localeCompare(b.identity, 'en'));
+  for (const { identity } of ordered) {
+    if (assigned.has(identity)) continue; // translations share their original's image
+    let index = stableCoverIndex(identity, pool.length);
+    if (taken.size < pool.length) while (taken.has(index)) index = (index + 1) % pool.length;
+    taken.add(index);
+    assigned.set(identity, pool[index]);
+  }
+  return assigned;
+}
+
 /** Works must already have passed publicLibraryWork; never fetch privileged records for artwork. */
 export function resolveArticleCover(
   post: ArticleCoverInput,
   works: LibraryWork[],
   pool: string[],
   payloadMode: boolean,
+  assignments?: PoolCoverAssignments,
 ): ArticleCover {
   if (post.cover) return { src: post.cover, source: 'manual' };
   const ids = new Set([post.payloadId, ...(post.payloadIds ?? [])].filter((id) => id !== undefined).map(String));
@@ -55,5 +87,6 @@ export function resolveArticleCover(
   });
   if (associated[0]?.coverUrl) return { src: associated[0].coverUrl, source: 'work' };
   if (!pool.length) throw new Error('Article cover pool must contain at least one image.');
-  return { src: pool[stableCoverIndex(articleCoverIdentity(post), pool.length)], source: 'pool' };
+  const identity = articleCoverIdentity(post);
+  return { src: assignments?.get(identity) ?? pool[stableCoverIndex(identity, pool.length)], source: 'pool' };
 }

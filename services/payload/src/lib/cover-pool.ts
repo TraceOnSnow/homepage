@@ -3,9 +3,10 @@ import { createHash, randomUUID } from 'node:crypto'
 import { constants } from 'node:fs'
 import { lstat, mkdir, open, rename, unlink } from 'node:fs/promises'
 import path from 'node:path'
+import { BUILT_IN_COVER_COUNT } from './built-in-covers'
 
-export const BUILT_IN_COVERS = Array.from({ length: 21 }, (_, index) => `/img/cover/${index + 1}.webp`)
-export const BUILT_IN_COVER_IDS = Array.from({ length: 21 }, (_, index) => index + 1)
+export const BUILT_IN_COVERS = Array.from({ length: BUILT_IN_COVER_COUNT }, (_, index) => `/img/cover/${index + 1}.webp`)
+export const BUILT_IN_COVER_IDS = Array.from({ length: BUILT_IN_COVER_COUNT }, (_, index) => index + 1)
 export const MAX_POOL_MEDIA = 200
 const MAX_CONFIG_BYTES = 16_384
 export type CoverPoolSettings = { version: 1; includeBuiltIn: boolean; mediaIds: number[]; builtInIds?: number[] }
@@ -27,8 +28,8 @@ function validateSettings(value: unknown): CoverPoolSettings {
   if (settings.version !== 1 || typeof settings.includeBuiltIn !== 'boolean' || !Array.isArray(settings.mediaIds) ||
     settings.mediaIds.length > MAX_POOL_MEDIA || settings.mediaIds.some(id => !Number.isSafeInteger(id) || id <= 0) ||
     new Set(settings.mediaIds).size !== settings.mediaIds.length ||
-    (settings.builtInIds !== undefined && (!Array.isArray(settings.builtInIds) || settings.builtInIds.length > 21 ||
-      settings.builtInIds.some(id => !Number.isInteger(id) || id < 1 || id > 21) || new Set(settings.builtInIds).size !== settings.builtInIds.length)) ||
+    (settings.builtInIds !== undefined && (!Array.isArray(settings.builtInIds) || settings.builtInIds.length > BUILT_IN_COVER_COUNT ||
+      settings.builtInIds.some(id => !Number.isInteger(id) || id < 1 || id > BUILT_IN_COVER_COUNT) || new Set(settings.builtInIds).size !== settings.builtInIds.length)) ||
     Object.keys(settings).some(key => !['version', 'includeBuiltIn', 'mediaIds', 'builtInIds'].includes(key))) {
     throw new CoverPoolError('封面设置格式无效；最多选择200张不重复的媒体图片。')
   }
