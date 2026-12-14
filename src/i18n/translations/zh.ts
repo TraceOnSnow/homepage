@@ -41,6 +41,7 @@ export const uiStrings = {
   'library.dropped': '弃坑',
   'library.articles': '相关文章',
   'library.reflections': '有感想',
+  'library.timeline': '时间轴',
   'library.sort': '排序',
   'library.sort.experienced': '结束时间（最新）',
   'library.sort.recorded': '最近添加',

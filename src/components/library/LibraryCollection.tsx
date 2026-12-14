@@ -18,6 +18,7 @@ import { getScrollBehavior } from '@lib/motion-level';
 import { cn } from '@lib/utils';
 import { m } from 'motion/react';
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { defaultLocale } from '@/i18n';
 import { ITEMS_PER_PAGE } from '@/lib/bangumi/constants';
 import { LibraryCard } from './LibraryCard';
 
@@ -177,22 +178,34 @@ export function LibraryCollection({ works, locale, timeZone }: LibraryCollection
             )}
           </div>
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <button
-              type="button"
-              data-library-reflections
-              aria-pressed={reflectionsOnly}
-              onClick={() => {
-                updateView({ reflections: !reflectionsOnly, page: 1 });
-              }}
-              className={cn(
-                'rounded-full border px-3 py-1 text-xs transition-colors',
-                reflectionsOnly
-                  ? 'border-primary bg-primary/10 text-primary'
-                  : 'border-border text-muted-foreground hover:text-foreground',
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                data-library-reflections
+                aria-pressed={reflectionsOnly}
+                onClick={() => {
+                  updateView({ reflections: !reflectionsOnly, page: 1 });
+                }}
+                className={cn(
+                  'rounded-full border px-3 py-1 text-xs transition-colors',
+                  reflectionsOnly
+                    ? 'border-primary bg-primary/10 text-primary'
+                    : 'border-border text-muted-foreground hover:text-foreground',
+                )}
+              >
+                {t('library.reflections')} <span className="tabular-nums">{tabItems.filter(hasReflection).length}</span>
+              </button>
+              {/* The timeline is built for the default language only. */}
+              {locale === defaultLocale && (
+                <a
+                  href="/library/timeline/"
+                  data-library-timeline
+                  className="rounded-full border border-border px-3 py-1 text-muted-foreground text-xs transition-colors hover:text-foreground"
+                >
+                  {t('library.timeline')}
+                </a>
               )}
-            >
-              {t('library.reflections')} <span className="tabular-nums">{tabItems.filter(hasReflection).length}</span>
-            </button>
+            </div>
             <label className="flex items-center gap-2 text-muted-foreground text-xs">
               {t('library.sort')}
               <select
