@@ -361,7 +361,7 @@ export const uiStrings: UIStrings = {
   'notFound.description': 'お探しのページは見つかりません',
   'notFound.backHome': 'ホームに戻る',
   'notFound.browseArchives': 'アーカイブを参照',
-  'notFound.message': 'んにゃー? ページは食べられちゃったよ〜',
+  'notFound.message': 'ページが見つかりません。',
 
   // ── カテゴリーの統計 ────────────────────────────────────────
   'category.subCategoryCount': '{count}件のサブカテゴリー',

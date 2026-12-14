@@ -411,7 +411,7 @@ export const uiStrings: UIStrings = {
   'notFound.description': 'The page you are looking for does not exist',
   'notFound.backHome': 'Back to Home',
   'notFound.browseArchives': 'Browse Archives',
-  'notFound.message': 'Meow? The page was eaten~',
+  'notFound.message': "This page doesn't exist.",
 
   // ── Category Stats ────────────────────────────────────────
   'category.subCategoryCount': '{count} subcategories',
