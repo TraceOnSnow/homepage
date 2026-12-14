@@ -22,8 +22,9 @@ export function remarkShortInlineCode() {
   return (tree: Root) => {
     visit(tree, 'inlineCode', (node: InlineCode) => {
       if (inlineCodeWidth(node.value) > MAX_WIDTH) return;
-      const data = (node.data ??= {});
-      const props = (data.hProperties ??= {}) as { className?: string[] | string };
+      node.data ??= {};
+      node.data.hProperties ??= {};
+      const props = node.data.hProperties as { className?: string[] | string };
       const existing = Array.isArray(props.className) ? props.className : props.className ? [props.className] : [];
       props.className = [...existing, 'code-nowrap'];
     });
