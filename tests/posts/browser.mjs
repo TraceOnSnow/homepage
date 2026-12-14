@@ -126,6 +126,11 @@ try {
   assert.match(manualHtml, /property="og:type" content="article"/);
   assert.match(manualHtml, /property="article:published_time" content="\d{4}-\d{2}-\d{2}"/);
   assert.match(manualHtml, /name="twitter:card" content="summary_large_image"/);
+  // A post without its own cover shares the pool image its list card shows.
+  const poolHtml = await readFile('dist/post/pool-cover-review/index.html', 'utf8');
+  const poolOgImage = poolHtml.match(/property="og:image" content="([^"]+)"/)?.[1];
+  assert.ok(fixturePoolCovers.includes(poolOgImage));
+  assert.match(poolHtml, /name="twitter:card" content="summary_large_image"/);
   const aboutHtml = await readFile('dist/about/index.html', 'utf8');
   assert.match(aboutHtml, /property="og:type" content="website"/);
   assert.match(aboutHtml, /name="twitter:card" content="summary"/);

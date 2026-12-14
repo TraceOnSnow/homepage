@@ -3,7 +3,7 @@ import CustomContent from '@components/common/CustomContent.astro';
 import HomeSider from '@components/layout/HomeSider.astro';
 import Cover from '@components/ui/cover/Cover.astro';
 import { CONTENT_PADDING } from '@constants/layout';
-import { seoConfig } from '@constants/site-config';
+import { siteConfig } from '@constants/site-config';
 import { Comment } from '@/components/comment';
 import { defaultLocale, getLocaleFromUrl } from '@/i18n';
 import Layout from './Layout.astro';
@@ -24,7 +24,7 @@ const showComments = frontmatter.comments ?? true;
 const isFallback = getLocaleFromUrl(Astro.url.pathname) !== defaultLocale;
 ---
 
-<Layout title={`${frontmatter.title} | ${seoConfig.title}`} description={frontmatter.description} contentLocale={defaultLocale}>
+<Layout title={`${frontmatter.title} | ${siteConfig.title}`} description={frontmatter.description} contentLocale={defaultLocale}>
   <TwoColumnLayout>
     <Cover slot="cover" title={frontmatter.coverTitle ?? frontmatter.title} />
     <HomeSider slot="sider" />
