@@ -22,6 +22,7 @@ import { getOgImageUrl } from '@lib/seo/og-image';
 import { cleanKeywords } from '@lib/seo/structured-data';
 import { SEO } from 'astro-seo';
 import { defaultLocale, getAlternateUrl, getHtmlLang, isI18nEnabled, localeList, localizedPath } from '@/i18n';
+import { localeSwitchLinks } from '../pages/_shared/utils';
 
 const { meta } = Astro.props;
 const { locale, title, description, openGraph, robots, includeLocaleAlternates = true } = meta;
@@ -57,8 +58,15 @@ const hreflangLocales =
         availableLocales: meta.localeAlternates,
       })
     : [];
-const hreflangLinks = hreflangLocales.map((loc) => ({ lang: getHtmlLang(loc), href: alternateUrl(loc) }));
-const showXDefault = hreflangLocales.includes(defaultLocale);
+// Built-in route table: where the language switcher goes, and which locales really have this page.
+const switchLinks = localeSwitchLinks(Astro.url.pathname);
+const hasVersion = (loc: string) => switchLinks[loc] === getAlternateUrl(Astro.url.pathname, loc);
+const realVersions = hreflangLocales.filter(hasVersion);
+const hreflangLinks = (realVersions.length > 1 ? realVersions : []).map((loc) => ({
+  lang: getHtmlLang(loc),
+  href: alternateUrl(loc),
+}));
+const showXDefault = realVersions.length > 1 && realVersions.includes(defaultLocale);
 // Dynamic routes use the existing static variants so their first visitor need not wait for AVIF encoding.
 const runtimeHero = !Astro.isPrerendered && meta.heroImage !== null && (!meta.heroImage || meta.heroImage === defaultHeroImage);
 const hero =
@@ -128,3 +136,5 @@ const portraitHero =
   <link rel="alternate" hreflang={lang} href={href} />
 ))}
 {showXDefault && <link rel="alternate" hreflang="x-default" href={alternateUrl(defaultLocale)} />}
+{/* Read by the header language switcher, which persists across page transitions. */}
+{localeList.length > 1 && localeList.map((loc) => <meta name="locale-switch" data-locale={loc} content={switchLinks[loc]} />)}
