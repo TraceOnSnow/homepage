@@ -42,9 +42,22 @@ export async function findDeadLocaleLinks(distDirectory) {
   const dead = [];
   const seen = { switcher: 0, drawer: 0, hreflang: 0 };
   for (const page of pages) {
-    for (const { kind, href } of localeSwitchTargets(await readFile(path.join(distDirectory, page), 'utf8'))) {
+    const html = await readFile(path.join(distDirectory, page), 'utf8');
+    const targets = localeSwitchTargets(html);
+    for (const { kind, href } of targets) {
       seen[kind]++;
       if (!exists(href)) dead.push(`${page}: ${kind} -> ${href}`);
+    }
+    // A page with the language menu but without its switch data falls back to plain prefix swapping.
+    const count = (kind) => targets.filter((target) => target.kind === kind).length;
+    if (count('drawer') > 0 && count('switcher') !== count('drawer')) dead.push(`${page}: switcher data missing`);
+    // Alternates must stay on this site; a path check alone would accept another host.
+    const canonical = html.match(/<link\s[^>]*rel="canonical"[^>]*>/)?.[0];
+    const origin = canonical && new URL(attribute(canonical, 'href')).origin;
+    for (const { kind, href } of targets) {
+      if (kind === 'hreflang' && origin && href && new URL(href, origin).origin !== origin) {
+        dead.push(`${page}: hreflang -> ${href} (other site)`);
+      }
     }
   }
   assert.ok(seen.switcher > 0 && seen.drawer > 0 && seen.hreflang > 0, `no locale links found in ${distDirectory}`);
