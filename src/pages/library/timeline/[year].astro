@@ -166,8 +166,9 @@ const title = `${year} 年`;
     outline: 2px solid hsl(var(--primary));
     outline-offset: 2px;
   }
-  /* Phones: one row that scrolls sideways; the edges fade on the side where more years are hidden. */
-  @media (width <= 767px) {
+  /* Phones and tablets: one row that scrolls sideways; the edges fade on the side where more years are hidden.
+     A wrapped list here would gain a row when the web font loads and push the page down. */
+  @media (width < 992px) {
     .year-strip {
       --fade: 1.5rem;
       flex-wrap: nowrap;
@@ -219,7 +220,7 @@ const title = `${year} 年`;
 </style>
 
 <script>
-  // Phones show the years as one sideways row: start with the current year in view and fade the
+  // Phones and tablets show the years as one sideways row: start with the current year in view and fade the
   // edge on each side that still has years to scroll to. Wider screens wrap and never overflow.
   function setUpYearStrip() {
     const strip = document.querySelector<HTMLElement>('.year-strip');
