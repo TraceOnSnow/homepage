@@ -38,7 +38,8 @@ const startYear = siteConfig?.startYear ?? currentYear;
 
       <button class="flex items-center gap-2 opacity-75 transition-opacity duration-300 hover:opacity-100" title={t(locale, 'footer.readingTimeTitle')}>
         <Icon name="ri:time-line" class="h-4 w-4" />
-        <span class="font-medium">{stats.formattedTime}</span>
+        <span class="font-medium">{stats.formattedHours}</span>
+        <span class="text-xs">{t(locale, 'footer.hourUnit')}</span>
       </button>
 
       <div class="bg-muted-foreground/30 h-4 w-px"></div>

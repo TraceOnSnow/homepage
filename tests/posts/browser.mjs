@@ -126,6 +126,11 @@ try {
   assert.match(manualHtml, /property="og:type" content="article"/);
   assert.match(manualHtml, /property="article:published_time" content="\d{4}-\d{2}-\d{2}"/);
   assert.match(manualHtml, /name="twitter:card" content="summary_large_image"/);
+  // A post without its own cover shares the pool image its list card shows.
+  const poolHtml = await readFile('dist/post/pool-cover-review/index.html', 'utf8');
+  const poolOgImage = poolHtml.match(/property="og:image" content="([^"]+)"/)?.[1];
+  assert.ok(fixturePoolCovers.includes(poolOgImage));
+  assert.match(poolHtml, /name="twitter:card" content="summary_large_image"/);
   const aboutHtml = await readFile('dist/about/index.html', 'utf8');
   assert.match(aboutHtml, /property="og:type" content="website"/);
   assert.match(aboutHtml, /name="twitter:card" content="summary"/);
@@ -445,12 +450,13 @@ try {
     }
     await page.close();
   }
-  // Labelled links include their visible text (axe label-content-name-mismatch): decorative initials and the
-  // phone-width year abbreviation are CSS content, and tag counts are spoken from hidden text instead of a label.
+  // Labelled links include their visible text (axe label-content-name-mismatch): the phone-width year
+  // abbreviation is CSS content, and tag counts are spoken from hidden text instead of a label.
   const tagsHtml = await readFile('dist/tags/index.html', 'utf8');
   assert.ok(!/<a class="index-tag"[^>]*aria-label=/.test(tagsHtml));
+  // Projects without a screenshot show their write-up alone, never a placeholder box.
   const projectsHtml = await readFile('dist/projects/index.html', 'utf8');
-  assert.match(projectsHtml, /<span class="project-initials[^"]*" aria-hidden="true" data-initials="[^"]+"[^>]*><\/span>/);
+  assert.doesNotMatch(projectsHtml, /project-initials/);
   assert.match(
     await readFile('dist/archives/index.html', 'utf8'),
     /<span class="calendar-short-year" aria-hidden="true" data-short-year="(?:'|&#39;|&#x27;)\d\d"[^>]*><\/span>/,

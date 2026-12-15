@@ -230,6 +230,7 @@ export const uiStrings = {
   'footer.postCountTitle': '총 게시물 수',
   'footer.runningDays': '{days}일째 가동 중',
   'footer.wordUnit': '자',
+  'footer.hourUnit': '시간',
   'footer.postUnit': '개',
 
   // ── Analytics Stats ─────────────────────────────────────────
@@ -359,7 +360,7 @@ export const uiStrings = {
   'notFound.description': '요청하신 페이지를 찾을 수 없어요',
   'notFound.backHome': '홈으로 돌아가기',
   'notFound.browseArchives': '아카이브 둘러보기',
-  'notFound.message': '야옹? 페이지를 찾을 수 없어요~',
+  'notFound.message': '페이지를 찾을 수 없습니다.',
 
   // ── Category Stats ────────────────────────────────────────
   'category.subCategoryCount': '{count}개의 하위 카테고리',

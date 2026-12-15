@@ -50,7 +50,7 @@ export const uiStrings = {
   'projects.title': '项目',
   'projects.open': '访问项目：{title}',
   'projects.built': '做了什么',
-  'projects.challenge': '难点',
+  'projects.challenge': '难点：{title}',
   'projects.stack': '技术栈',
   'projects.earlier': '早期尝试',
   'home.featuredProjects': '精选项目',
@@ -282,6 +282,7 @@ export const uiStrings = {
   'footer.postCountTitle': '文章总数',
   'footer.runningDays': '已运行 {days} 天',
   'footer.wordUnit': '字',
+  'footer.hourUnit': '小时',
   'footer.postUnit': '篇',
 
   // ── Analytics Stats ─────────────────────────────────────────
@@ -409,7 +410,7 @@ export const uiStrings = {
   'notFound.description': '你访问的页面不存在',
   'notFound.backHome': '返回首页',
   'notFound.browseArchives': '浏览归档',
-  'notFound.message': '喵？页面被吃掉了~',
+  'notFound.message': '页面不存在。',
 
   // ── Category Stats ────────────────────────────────────────
   'category.subCategoryCount': '{count} 个子分类',
