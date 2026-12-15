@@ -158,6 +158,39 @@ const title = `${year} 年`;
     color: hsl(var(--primary));
     font-weight: 700;
   }
+  .year-strip a {
+    border-radius: 0.25rem;
+    white-space: nowrap;
+  }
+  .year-strip a:focus-visible {
+    outline: 2px solid hsl(var(--primary));
+    outline-offset: 2px;
+  }
+  /* Phones: one row that scrolls sideways; the edges fade on the side where more years are hidden. */
+  @media (width <= 767px) {
+    .year-strip {
+      --fade: 1.5rem;
+      flex-wrap: nowrap;
+      overflow-x: auto;
+      overscroll-behavior-x: contain;
+      /* Room for the focus ring, which the scroll box would otherwise clip; the margin keeps the text aligned. */
+      margin-inline: -0.25rem;
+      padding: 0.25rem;
+      scrollbar-width: none;
+    }
+    .year-strip::-webkit-scrollbar {
+      display: none;
+    }
+    .year-strip[data-more="end"] {
+      mask-image: linear-gradient(to right, #000 calc(100% - var(--fade)), transparent);
+    }
+    .year-strip[data-more="start"] {
+      mask-image: linear-gradient(to right, transparent, #000 var(--fade));
+    }
+    .year-strip[data-more="both"] {
+      mask-image: linear-gradient(to right, transparent, #000 var(--fade), #000 calc(100% - var(--fade)), transparent);
+    }
+  }
   .year-line {
     display: flex;
     flex-direction: column;
@@ -184,3 +217,28 @@ const title = `${year} 年`;
     font-variant-numeric: tabular-nums;
   }
 </style>
+
+<script>
+  // Phones show the years as one sideways row: start with the current year in view and fade the
+  // edge on each side that still has years to scroll to. Wider screens wrap and never overflow.
+  function setUpYearStrip() {
+    const strip = document.querySelector<HTMLElement>('.year-strip');
+    if (!strip || strip.dataset.ready) return;
+    strip.dataset.ready = '';
+    const update = () => {
+      const start = strip.scrollLeft > 1;
+      const end = strip.scrollLeft + strip.clientWidth < strip.scrollWidth - 1;
+      if (start || end) strip.dataset.more = start && end ? 'both' : start ? 'start' : 'end';
+      else delete strip.dataset.more;
+    };
+    const current = strip.querySelector<HTMLElement>('[aria-current]');
+    if (current && strip.scrollWidth > strip.clientWidth) {
+      strip.scrollLeft = current.offsetLeft - strip.offsetLeft - (strip.clientWidth - current.offsetWidth) / 2;
+    }
+    update();
+    strip.addEventListener('scroll', update, { passive: true });
+    new ResizeObserver(update).observe(strip);
+  }
+  setUpYearStrip();
+  document.addEventListener('astro:page-load', setUpYearStrip);
+</script>
