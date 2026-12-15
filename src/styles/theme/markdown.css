@@ -37,7 +37,7 @@
   text-spacing-trim: space-start;
 
   a {
-    @apply text-primary hover:text-blue no-underline transition-colors duration-300 hover:underline;
+    @apply text-link hover:text-blue no-underline transition-colors duration-300 hover:underline;
   }
 
   /* Inline links carry a quiet underline so they are recognizable without relying on color alone. */

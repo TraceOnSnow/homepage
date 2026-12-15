@@ -30,7 +30,9 @@
     --input: 185 16% 89%;
     --ring: 182 60% 37%;
 
-    --badge-primary: 184 50% 36%;
+    /* Contrast option: small teal text on the light background reaches 4.5:1 (primary itself is 3.6:1). */
+    --badge-primary: 184 50% 33%;
+    --link-ink: 182 60% 30%;
 
     --radius: 0.75rem;
   }
@@ -66,6 +68,7 @@
     --ring: 176 52% 58%;
 
     --badge-primary: 176 52% 58%;
+    --link-ink: 176 52% 58%;
 
     --radius: 0.75rem;
   }
