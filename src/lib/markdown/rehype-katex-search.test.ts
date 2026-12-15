@@ -12,11 +12,12 @@ async function render(source: string) {
     remarkPlugins: [remarkMath],
     rehypePlugins: [rehypeKatex, rehypeKatexSearch],
   });
-  return (await processor.render(source)).code;
+  return processor.render(source);
 }
 
 test('search indexes only the MathML copy of a formula', async () => {
-  const html = await render('复杂度 $O(n)$。\n\n$$\nx^2\n$$\n');
+  const { code: html, metadata } = await render('复杂度 $O(n)$。\n\n$$\nx^2\n$$\n');
+  assert.equal(metadata.frontmatter.katex, true);
   assert.equal(html.match(/class="katex-html"/g)?.length, 2);
   assert.equal(html.match(/<span class="katex-html"[^>]*data-pagefind-ignore/g)?.length, 2);
   assert.equal(html.match(/<annotation[^>]*data-pagefind-ignore/g)?.length, 2);
@@ -24,6 +25,7 @@ test('search indexes only the MathML copy of a formula', async () => {
 });
 
 test('text outside formulas stays indexed', async () => {
-  const html = await render('普通段落，没有公式。\n');
+  const { code: html, metadata } = await render('普通段落，没有公式。\n');
+  assert.equal(metadata.frontmatter.katex, false);
   assert.doesNotMatch(html, /data-pagefind-ignore/);
 });
