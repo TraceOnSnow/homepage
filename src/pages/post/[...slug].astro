@@ -231,7 +231,7 @@ if (post.data.description) {
                 <Icon name="ri:arrow-right-s-line" class="text-muted-foreground/60 h-4 w-4" />
                 <a
                   href={category.link}
-                  class={`hover:text-blue transition-colors duration-300 ${index === breadcrumbCategories.length - 1 ? 'text-primary bg-primary/10 hover:text-primary hover:bg-primary/20 rounded-full px-2.5 py-1' : ''}`}
+                  class={`hover:text-blue transition-colors duration-300 ${index === breadcrumbCategories.length - 1 ? 'text-link bg-primary/10 hover:text-link hover:bg-primary/20 rounded-full px-2.5 py-1' : ''}`}
                   aria-label={t(locale, 'breadcrumb.goToCategory', { name: category.name })}
                 >
                   {category.name}

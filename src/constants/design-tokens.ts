@@ -20,6 +20,11 @@ export const colors = {
     foreground: 'hsl(var(--primary-foreground))',
   },
 
+  // Small teal text (links, chips): primary hue, darker on the light theme for 4.5:1 contrast.
+  link: {
+    DEFAULT: 'hsl(var(--link-ink))',
+  },
+
   // Secondary colors
   secondary: {
     DEFAULT: 'hsl(var(--secondary))',
