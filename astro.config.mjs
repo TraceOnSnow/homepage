@@ -256,6 +256,11 @@ export default defineConfig({
       gfm: true,
       remarkPlugins,
       rehypePlugins,
+      // GFM footnotes: screen-reader heading and back-link labels in the site's language (defaults are English).
+      remarkRehype: {
+        footnoteLabel: '脚注',
+        footnoteBackLabel: (index, rereference) => `返回第 ${index + 1} 处引用${rereference > 1 ? `（${rereference}）` : ''}`,
+      },
     }),
     syntaxHighlight: {
       type: 'shiki',
