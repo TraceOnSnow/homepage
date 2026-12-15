@@ -32,6 +32,7 @@ import { lazyMermaid } from './src/lib/markdown/lazy-mermaid.ts';
 import { mermaidThemeCSS } from './src/lib/markdown/mermaid-theme.ts';
 import { rehypeEncryptedBlock } from './src/lib/markdown/rehype-encrypted-block.ts';
 import { rehypeEncryptedPost } from './src/lib/markdown/rehype-encrypted-post.ts';
+import { rehypeFootnoteLabels } from './src/lib/markdown/rehype-footnote-labels.ts';
 import { rehypeImagePlaceholder } from './src/lib/markdown/rehype-image-placeholder.ts';
 import { rehypeInternalLinks } from './src/lib/markdown/rehype-internal-links.ts';
 import { rehypeKatexSearch } from './src/lib/markdown/rehype-katex-search.ts';
@@ -220,6 +221,8 @@ remarkPlugins.push([
 
 // Rehype plugins — order matters
 const rehypePlugins = [
+  // GFM footnote screen-reader labels follow the post's language (remark-rehype defaults are English).
+  [rehypeFootnoteLabels, { defaultLocale: i18nDefaultLocale, locales: i18nLocales }],
   rehypeSlug,
   [
     rehypeAutolinkHeadings,
@@ -256,11 +259,6 @@ export default defineConfig({
       gfm: true,
       remarkPlugins,
       rehypePlugins,
-      // GFM footnotes: screen-reader heading and back-link labels in the site's language (defaults are English).
-      remarkRehype: {
-        footnoteLabel: '脚注',
-        footnoteBackLabel: (index, rereference) => `返回第 ${index + 1} 处引用${rereference > 1 ? `（${rereference}）` : ''}`,
-      },
     }),
     syntaxHighlight: {
       type: 'shiki',

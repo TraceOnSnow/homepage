@@ -27,3 +27,7 @@ test('literal double asterisks that CommonMark leaves alone stay literal', async
   assert.equal(await render('2 ** 10 和 3 **次方**。\n'), '<p>2 ** 10 和 3 <strong>次方</strong>。</p>');
   assert.equal(await render('**没有闭合。\n'), '<p>**没有闭合。</p>');
 });
+
+test('escaped asterisks stay literal', async () => {
+  assert.equal(await render('\\*\\*想要星号。\\*\\*后文\n'), '<p>**想要星号。**后文</p>');
+});
