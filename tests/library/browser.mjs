@@ -116,6 +116,19 @@ try {
   assert.ok(!html.includes('PRIVATE_NOTE_SENTINEL'));
   assert.ok(!html.includes('LIBRARY_DRAFT_SENTINEL'));
   assert.ok(!html.includes('temporary-library-fixture-secret'));
+  // The works timeline is built from the same public Works, in the default locale only.
+  assert.ok(html.includes('href="/library/timeline/"'), 'the library links to the timeline');
+  const enLibrary = await readFile(path.join(root, 'dist/en/library/index.html'), 'utf8');
+  assert.ok(!enLibrary.includes('/library/timeline/'), 'the English library has no link to the Chinese-only timeline');
+  const timeline = await readFile(path.join(root, 'dist/library/timeline/index.html'), 'utf8');
+  const timelineYear = await readFile(path.join(root, 'dist/library/timeline/2026/index.html'), 'utf8');
+  for (const page of [timeline, timelineYear]) {
+    assert.equal(page.match(/data-work-slug="library-test-/g)?.length, 33);
+    assert.ok(!page.includes('LIBRARY_PRIVATE_SENTINEL'));
+    assert.ok(!page.includes('PRIVATE_NOTE_SENTINEL'));
+    assert.ok(!page.includes('hreflang'), 'no alternate-locale links to a page that does not exist');
+  }
+  await assert.rejects(readFile(path.join(root, 'dist/en/library/timeline/index.html')));
   const preview = start(
     process.execPath,
     ['node_modules/astro/bin/astro.mjs', 'preview', '--host', '127.0.0.1', '--port', '4331'],

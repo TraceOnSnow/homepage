@@ -24,7 +24,11 @@ const previous = years[position - 1]?.year;
 const next = years[position + 1]?.year;
 const title = `${year} 年`;
 ---
-<Layout title={`${title} | 作品时间轴 | ${siteConfig.title}`} description={`${year} 年玩过、看过和读过的作品。`}>
+<Layout
+  title={`${title} | 作品时间轴 | ${siteConfig.title}`}
+  description={`${year} 年玩过、看过和读过的作品。`}
+  includeLocaleAlternates={false}
+>
   <TwoColumnLayout>
     <Cover compact slot="cover" title={title} />
     <HomeSider slot="sider" />

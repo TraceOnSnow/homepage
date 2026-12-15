@@ -31,7 +31,11 @@ const first = rows[0]?.year;
 const last = rows.at(-1)?.year;
 const title = '作品时间轴';
 ---
-<Layout title={`${title} | ${siteConfig.title}`} description="媒体库里的作品，按体验结束的时间排成一条线。">
+<Layout
+  title={`${title} | ${siteConfig.title}`}
+  description="媒体库里的作品，按体验结束的时间排成一条线。"
+  includeLocaleAlternates={false}
+>
   <TwoColumnLayout>
     <Cover compact slot="cover" title={title} />
     <HomeSider slot="sider" />
@@ -103,7 +107,8 @@ const title = '作品时间轴';
     position: absolute;
     top: 0.75rem;
     bottom: 0.75rem;
-    left: calc(var(--label) + 0.5rem);
+    /* Through the centre of the dots: label, column gap, then half of the 1rem dot column. */
+    left: calc(var(--label) + 1.25rem - 1px);
     width: 2px;
     border-radius: 1px;
     background: hsl(var(--foreground) / 0.1);
@@ -126,7 +131,11 @@ const title = '作品时间轴';
     white-space: nowrap;
   }
   .timeline-label sup {
+    /* A fixed slot for the count keeps the years and months themselves in one right-aligned column. */
+    display: inline-block;
+    min-width: 1.75em;
     margin-left: 0.125rem;
+    text-align: left;
     color: hsl(var(--muted-foreground));
     font-size: 0.6875rem;
     font-weight: 400;
@@ -167,7 +176,7 @@ const title = '作品时间轴';
   }
   @media (width <= 767px) {
     .timeline-long {
-      --label: 3.5rem;
+      --label: 4.25rem;
     }
     [data-kind="year"] > .timeline-label {
       font-size: 1rem;
