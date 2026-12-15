@@ -107,3 +107,19 @@ test('escaped spoiler and effect delimiters remain literal inside Ruby syntax', 
     }
   }
 });
+
+test('footnote references and definitions are not read as superscript', async () => {
+  const source = '正文[^a]，再一处[^b]。\n\n[^a]: 第一个脚注。\n[^b]: 第二个脚注。\n';
+  assert.equal(preprocessShokaSyntax(source), source);
+  const html = await render(source);
+  assert.doesNotMatch(html, /<sup>a\]/);
+  assert.match(html, /href="#user-content-fn-a"/);
+  assert.match(html, /href="#user-content-fn-b"/);
+  assert.match(html, /第一个脚注/);
+});
+
+test('superscript still works next to a footnote', async () => {
+  const html = await render('x^2^ 和脚注[^n]。\n\n[^n]: 说明。\n');
+  assert.match(html, /x<sup>2<\/sup>/);
+  assert.match(html, /href="#user-content-fn-n"/);
+});
