@@ -9,7 +9,9 @@
  * of re-deriving it from `Astro.url.pathname`.
  */
 
+import { type LocaleRouteTable, localeSwitchTarget } from '@lib/seo/locale-switch';
 import type { GetStaticPathsOptions, PaginateFunction } from 'astro';
+import { localizedPath, stripLocaleFromPath } from '@/i18n';
 import { defaultLocale, localeList } from '@/i18n/config';
 
 /** Enabled locales that are served under a `/<locale>/` prefix. */
@@ -84,6 +86,31 @@ const MIRROR_EXEMPT = new Set([
 ]);
 
 const toRoute = (moduleKey: string) => moduleKey.replace('/src/pages/', '').replace(/\.(astro|md|mdx|ts)$/, '');
+
+/**
+ * Build-time route table for the language switcher: root page routes on disk, plus the exempt routes
+ * that integrations inject (the editor), so a page without a mirror is never mistaken for a dynamic one.
+ */
+const localeRouteTable: LocaleRouteTable = {
+  routes: [
+    ...new Set([
+      ...Object.keys(PAGE_MODULES)
+        .map(toRoute)
+        .filter((route) => !route.startsWith('_') && !route.startsWith('[lang]/')),
+      ...MIRROR_EXEMPT,
+    ]),
+  ],
+  mirrorExempt: MIRROR_EXEMPT,
+  defaultLocale,
+};
+
+/** Language-switch destination per enabled locale for the page at `pathname`; never a page that does not exist. */
+export function localeSwitchLinks(pathname: string): Record<string, string> {
+  const path = stripLocaleFromPath(pathname);
+  return Object.fromEntries(
+    localeList.map((locale) => [locale, localizedPath(localeSwitchTarget(localeRouteTable, path, locale), locale)]),
+  );
+}
 
 /**
  * Build-time invariant: every root route has a `[lang]/` counterpart.
