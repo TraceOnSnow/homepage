@@ -66,14 +66,15 @@ const isFallback = postLocale !== locale;
 const canonicalUrl = isFallback
   ? new URL(localizedPath(`/post/${encodeSlug(getPostSlug(post))}`, defaultLocale), Astro.site).href
   : undefined;
-const { Content } = await render(post);
+const { Content, remarkPluginFrontmatter } = await render(post);
 const adjacent = await getAdjacentSeriesPosts(post, locale);
 const prevPost = adjacent.prevPost ? toPostRef(adjacent.prevPost) : null;
 const nextPost = adjacent.nextPost ? toPostRef(adjacent.nextPost) : null;
 const { title, categories = [], tags = [], date, math: postMath, keywords: frontmatterKeywords = [] } = post?.data ?? {};
-// KaTeX CSS: only load when global enableMath is on AND post hasn't opted out.
-// When enableMath is false globally, rehype-katex is not in the pipeline, so no math is rendered.
-const hasMath = defaultContentConfig.enableMath && postMath !== false;
+// KaTeX CSS: only load when global enableMath is on, the post hasn't opted out, and the rendered post
+// has a formula (rehype-katex-search records `katex`). When enableMath is false globally, rehype-katex
+// is not in the pipeline, so no math is rendered. Entries rendered before the flag existed keep the CSS.
+const hasMath = defaultContentConfig.enableMath && postMath !== false && remarkPluginFrontmatter?.katex !== false;
 
 // 使用统一的工具函数获取文章描述（加密文章使用通用描述）
 const finalDescription = getPostDescription(post, locale);
