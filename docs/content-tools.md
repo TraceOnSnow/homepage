@@ -4,7 +4,7 @@
 
 ## 认证和权限
 
-Payload 新增 `content-clients` 原生 API Key 身份，标准请求头为 `Authorization: content-clients API-Key <KEY>`。它能管理 Works、Posts（含草稿、发布、版本读取和关联），以及调用现有元数据查询；不能进入 Admin、管理 Users 或内容客户端、上传／修改／删除 Media，也不能使用文章构建接口。原管理员和密码不变。所有 Collection 使用服务端 access control，客户端说明不承担权限隔离。
+Payload 新增 `content-clients` 原生 API Key 身份，标准请求头为 `Authorization: content-clients API-Key <KEY>`。它能管理 Works、Posts（含草稿、发布、版本读取和关联），以及调用现有元数据查询；不能进入 Admin、管理 Users 或内容客户端、上传／修改／删除 Media，也不能使用文章构建接口。原管理员和密码不变。所有 Collection 使用服务端 access control，客户端说明不承担权限隔离。内容客户端写入的文章正文与主题选项不能含原始 HTML、脚本链接或事件属性（Shoka 属性语法同样检查），草稿也一样，服务端返回 400；网站与后台同源，这条防止 API Key 被滥用时升级为管理员。管理员在后台写的 HTML 不受限，但之后内容客户端修改这类文章也会被拒。
 
 管理员可在后台「内容客户端」创建、生成、更换或撤销 API Key。密钥保存后不再通过读取 API 返回；需要时生成新密钥。开发运维也可在已迁移数据库的 Payload 镜像内运行：
 

@@ -1,5 +1,6 @@
 import { preserveContentHistory, restoreAsDraft } from './lifecycle'
-import type { CollectionConfig, Where } from 'payload'
+import { ValidationError, type CollectionConfig, type Where } from 'payload'
+import { RAW_HTML_MESSAGE, unsafeFrontmatterReason, unsafeMarkdownReason } from '../lib/post-safety'
 import { cover, tags, writes } from './shared'
 import { slugify } from '../lib/slug'
 
@@ -18,13 +19,18 @@ export const Posts: CollectionConfig = {
     ] },
     readVersions: ({ req }) => Boolean(req.user),
   },
-  hooks: { beforeChange: [restoreAsDraft], beforeDelete: [preserveContentHistory], beforeValidate: [({ data, originalDoc }) => {
+  hooks: { beforeChange: [restoreAsDraft], beforeDelete: [preserveContentHistory], beforeValidate: [({ data, originalDoc, req }) => {
     if (!data) return data
     data.link ||= originalDoc?.link || slugify(data.title || '')
     data.publishedAt ||= originalDoc?.publishedAt || new Date().toISOString()
     const metadata = data.frontmatter === undefined ? originalDoc?.frontmatter : data.frontmatter
     const markdown = data.markdown === undefined ? originalDoc?.markdown : data.markdown
-    data.protectedContent = Boolean(metadata?.password || /^[ \t]*:{3,}[ \t]*encrypted\b/m.test(markdown || ''))
+    // API-key tools publish to the same origin as /admin; drafts are checked too.
+    if (req.user?.collection === 'content-clients') {
+      if (unsafeMarkdownReason(markdown)) throw new ValidationError({ errors: [{ path: 'markdown', message: RAW_HTML_MESSAGE }] })
+      if (unsafeFrontmatterReason(metadata)) throw new ValidationError({ errors: [{ path: 'frontmatter', message: RAW_HTML_MESSAGE }] })
+    }
+    data.protectedContent = Boolean(metadata?.password || /^[ \t]*(?:(?:>|[-*+]|\d+[.)])[ \t]*)*:{3,}[ \t]*encrypted\b/m.test(markdown || ''))
     return data
   }] },
   fields: [

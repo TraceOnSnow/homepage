@@ -40,9 +40,9 @@ Works 与 Posts 的 list/get 都读取最新草稿。作品 create/import/update
 - `cloud`（云）是与状态无关的布尔标记：看别人的实况、解说体验的设为 `true`，卡片右上角显示云朵；默认 `false`，只按本人说明设置，不从资料推断。
 - 类型：game、anime、book、movie、tv、manga、comic、boardgame；个人评分 0–100（100 满分，85 = 原 8.5），默认输入整数；既有小数精度保留，未知留空。标准 API 和清单直接使用百分制，不按数值大小猜测量表或重复乘十。
 
-### Payload作品表格的保存
+### Payload 作品表格的保存
 
-管理员`/admin/works-table`的日常字段使用“保存并同步”直接发布卡片，私密仍私密；“发布全部作品更新”限定已有公开版且最新仍公开的作品，不自动首次公开。含其他资料草稿时快捷流程阻断，先核对再明确发布。表格不发表关联文章。原生详情“保存草稿”及本技能客户端的update/import仍保留草稿语义，不能把表格新行为外推到任意API写入；Markdown库保存也不因此自动公开。网站继续等待180秒静默构建及页面回读。
+管理员`/admin/works-table`的日常字段使用“保存并同步”直接发布卡片，私密仍私密；“发布全部作品更新”限定已有公开版且最新仍公开的作品，不自动首次公开。含其他资料草稿时快捷流程阻断，先核对再明确发布。表格不发表关联文章。原生详情“保存草稿”及本技能客户端的 update/import 仍保留草稿语义，不能把表格新行为外推到任意 API 写入；Markdown 库保存也不因此自动公开。网站继续等待 180 秒静默构建及页面回读。
 
 ### 联网补资料
 
@@ -76,9 +76,9 @@ node scripts/content-client.mjs posts publish 34 --apply
 node scripts/content-client.mjs works link 12 34 --apply
 ```
 
-创建 JSON 至少包含 `title` 和稳定 `link`（例如 `note/game-review`），语言默认 zh；可包含 Markdown、摘要、分类、标签、封面 ID、发布日期和其他主题选项。正文可直接读取 UTF-8 Markdown 文件，保留原语法，不转换为富文本。
+创建 JSON 至少包含 `title` 和稳定 `link`（例如 `note/game-review`），语言默认 zh；可包含 Markdown、摘要、分类、标签、封面 ID、发布日期和其他主题选项。正文可直接读取 UTF-8 Markdown 文件，保留原语法，不转换为富文本。内容客户端提交的正文和主题选项不能含原始 HTML（含 HTML 注释）、`javascript:` 等脚本链接或 `{onclick=…}` 之类事件属性，服务端返回 400；代码块和行内代码里的 `<` 不受影响。确需 HTML 的文章请本人在后台发布。
 
-创建及修改默认保存草稿。只有用户要求发布时执行 `posts publish ID`，它会发布最新草稿，而非旧公开正文。`posts unpublish ID` 是下架，`posts delete ID` 是移入原生回收站并保留ID、版本和作品关联，两者不同。后台Restore恢复为草稿，重新公开仍需明确发布；裸DELETE永久删除被拒绝。修改标题不擅自修改固定链接、发布日期、语言和其他设置。
+创建及修改默认保存草稿。只有用户要求发布时执行 `posts publish ID`，它会发布最新草稿，而非旧公开正文。`posts unpublish ID` 是下架，`posts delete ID` 是移入原生回收站并保留 ID、版本和作品关联，两者不同。后台 Restore 恢复为草稿，重新公开仍需明确发布；裸 DELETE 永久删除被拒绝。修改标题不擅自修改固定链接、发布日期、语言和其他设置。
 
 作品关联文章用 `works link WORK_ID POST_ID`，不改写原短感受；短感受为空时前台自动使用文章标题。当前工具可引用已有封面 ID，不能上传图片。
 
