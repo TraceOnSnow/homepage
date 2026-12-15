@@ -231,12 +231,20 @@ const title = `${year} 年`;
       if (start || end) strip.dataset.more = start && end ? 'both' : start ? 'start' : 'end';
       else delete strip.dataset.more;
     };
-    const current = strip.querySelector<HTMLElement>('[aria-current]');
-    if (current && strip.scrollWidth > strip.clientWidth) {
-      strip.scrollLeft = current.offsetLeft - strip.offsetLeft - (strip.clientWidth - current.offsetWidth) / 2;
-    }
+    const center = (link: HTMLElement | null) => {
+      if (link && strip.scrollWidth > strip.clientWidth) {
+        strip.scrollLeft = link.offsetLeft - strip.offsetLeft - (strip.clientWidth - link.offsetWidth) / 2;
+      }
+    };
+    center(strip.querySelector<HTMLElement>('[aria-current]'));
     update();
     strip.addEventListener('scroll', update, { passive: true });
+    // Keyboard focus would otherwise stop at the edge, under the fade and with the focus ring clipped.
+    // Only keyboard focus: moving a link while it is being tapped or clicked would lose the click.
+    strip.addEventListener('focusin', (event) => {
+      const link = (event.target as HTMLElement).closest('a');
+      if (link?.matches(':focus-visible')) center(link);
+    });
     new ResizeObserver(update).observe(strip);
   }
   setUpYearStrip();
