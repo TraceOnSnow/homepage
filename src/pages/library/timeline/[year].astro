@@ -1,0 +1,253 @@
+---
+import HomeSider from '@components/layout/HomeSider.astro';
+import Cover from '@components/ui/cover/Cover.astro';
+import Layout from '@layouts/Layout.astro';
+import TwoColumnLayout from '@layouts/TwoColumnLayout.astro';
+import { libraryConfig, siteConfig } from '@lib/config/site';
+import { dayLabel, timelineYears, yearTimeline } from '@lib/library/timeline';
+import { loadTimelineWorks } from '@lib/library/timeline-works';
+import { showsStatus, statusLabelKey } from '@lib/library/types';
+import { defaultLocale, t } from '@/i18n';
+
+export async function getStaticPaths() {
+  if (!libraryConfig.enabled) return [];
+  const entries = await loadTimelineWorks(defaultLocale);
+  return timelineYears(entries).map(({ year }) => ({ params: { year: String(year) } }));
+}
+
+const year = Number(Astro.params.year);
+const entries = await loadTimelineWorks(defaultLocale);
+const years = timelineYears(entries);
+const timeline = yearTimeline(entries, year);
+const position = years.findIndex((item) => item.year === year);
+const previous = years[position - 1]?.year;
+const next = years[position + 1]?.year;
+const title = `${year} 年`;
+---
+<Layout
+  title={`${title} | 作品时间轴 | ${siteConfig.title}`}
+  description={`${year} 年玩过、看过和读过的作品。`}
+  includeLocaleAlternates={false}
+>
+  <TwoColumnLayout>
+    <Cover compact slot="cover" title={title} />
+    <HomeSider slot="sider" />
+    <div class="index-surface shadow-box flex flex-col gap-6">
+      <nav class="year-crumbs" aria-label="作品时间轴">
+        <a href="/library/">媒体库</a>
+        <span aria-hidden="true">/</span>
+        <a href={`/library/timeline/#y${year}`}>时间轴</a>
+        <span aria-hidden="true">/</span>
+        <span aria-current="page">{year}</span>
+      </nav>
+      <nav class="year-strip" aria-label="年份">
+        {
+          years.map((item) => (
+            <a href={`/library/timeline/${item.year}/`} aria-current={item.year === year ? 'page' : undefined}>
+              {item.year}
+              <sup>{item.count}</sup>
+            </a>
+          ))
+        }
+      </nav>
+      <p class="text-muted-foreground text-sm">共 {timeline.count} 部作品</p>
+      <ol class="year-line">
+        {
+          timeline.sections.map((section) => (
+            <li class="year-section" data-month={section.month ?? 'none'}>
+              {section.month && (
+                <h2 class="year-month">
+                  {section.month}月<sup>{section.works.length}</sup>
+                </h2>
+              )}
+              <div class="bangumi-grid">
+                {section.works.map(({ work, date }) => {
+                  const poster = (
+                    <>
+                      <div class="bangumi-poster">
+                        {work.coverUrl ? (
+                          <img src={work.coverUrl} alt="" width={200} height={300} loading="lazy" decoding="async" referrerpolicy="no-referrer" />
+                        ) : (
+                          <span class="flex size-full items-center justify-center text-muted-foreground text-xs">
+                            {t(defaultLocale, 'bangumi.noImage')}
+                          </span>
+                        )}
+                        {work.status && showsStatus(work.type) && (
+                          <span class="bangumi-ribbon" data-status={work.status}>
+                            {t(defaultLocale, statusLabelKey(work.status, work.type))}
+                          </span>
+                        )}
+                      </div>
+                      <h3 class="bangumi-title" title={work.title}>
+                        {work.title}
+                      </h3>
+                    </>
+                  );
+                  return (
+                    <article class="min-w-0" data-work-slug={work.slug}>
+                      {work.sourceUrl ? (
+                        <a href={work.sourceUrl} target="_blank" rel="noopener noreferrer" class="bangumi-card group">
+                          {poster}
+                        </a>
+                      ) : (
+                        <div class="bangumi-card group">{poster}</div>
+                      )}
+                      <p class="bangumi-meta">
+                        <span>{t(defaultLocale, `library.${work.type}`)}</span>
+                        {work.rating !== undefined && <span class="bangumi-own-score tabular-nums">★ {work.rating}/100</span>}
+                      </p>
+                      {(dayLabel(date) || work.articles[0]) && (
+                        <p class="mt-1 flex gap-2 text-muted-foreground text-xs">
+                          {dayLabel(date) && <time datetime={date.text}>{dayLabel(date)}</time>}
+                          {work.articles[0] && (
+                            <a class="year-article" href={work.articles[0].url} title={work.articles[0].title}>
+                              {t(defaultLocale, 'library.articles')}
+                            </a>
+                          )}
+                        </p>
+                      )}
+                    </article>
+                  );
+                })}
+              </div>
+            </li>
+          ))
+        }
+      </ol>
+      <nav class="year-pager" aria-label="上一年和下一年">
+        {previous ? <a href={`/library/timeline/${previous}/`}>← {previous}</a> : <span />}
+        {next ? <a href={`/library/timeline/${next}/`}>{next} →</a> : <span />}
+      </nav>
+    </div>
+  </TwoColumnLayout>
+</Layout>
+
+<style>
+  .year-crumbs {
+    display: flex;
+    gap: 0.5rem;
+    color: hsl(var(--muted-foreground));
+    font-size: 0.9375rem;
+  }
+  .year-crumbs a:hover,
+  .year-strip a:hover,
+  .year-pager a:hover,
+  .year-article:hover {
+    color: hsl(var(--primary));
+  }
+  .year-crumbs [aria-current] {
+    color: hsl(var(--foreground));
+    font-weight: 600;
+  }
+  .year-strip {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 1rem;
+    color: hsl(var(--muted-foreground));
+    font-size: 0.9375rem;
+    font-variant-numeric: tabular-nums;
+  }
+  .year-strip sup,
+  .year-month sup {
+    margin-left: 0.125rem;
+    color: hsl(var(--muted-foreground));
+    font-size: 0.6875rem;
+    font-weight: 400;
+  }
+  .year-strip [aria-current] {
+    color: hsl(var(--primary));
+    font-weight: 700;
+  }
+  .year-strip a {
+    border-radius: 0.25rem;
+    white-space: nowrap;
+  }
+  .year-strip a:focus-visible {
+    outline: 2px solid hsl(var(--primary));
+    outline-offset: 2px;
+  }
+  /* Phones and tablets: one row that scrolls sideways; the edges fade on the side where more years are hidden.
+     A wrapped list here would gain a row when the web font loads and push the page down. */
+  @media (width < 992px) {
+    .year-strip {
+      --fade: 1.5rem;
+      flex-wrap: nowrap;
+      overflow-x: auto;
+      overscroll-behavior-x: contain;
+      /* Room for the focus ring, which the scroll box would otherwise clip; the margin keeps the text aligned. */
+      margin-inline: -0.25rem;
+      padding: 0.25rem;
+      scrollbar-width: none;
+    }
+    .year-strip::-webkit-scrollbar {
+      display: none;
+    }
+    .year-strip[data-more="end"] {
+      mask-image: linear-gradient(to right, #000 calc(100% - var(--fade)), transparent);
+    }
+    .year-strip[data-more="start"] {
+      mask-image: linear-gradient(to right, transparent, #000 var(--fade));
+    }
+    .year-strip[data-more="both"] {
+      mask-image: linear-gradient(to right, transparent, #000 var(--fade), #000 calc(100% - var(--fade)), transparent);
+    }
+  }
+  .year-line {
+    display: flex;
+    flex-direction: column;
+    gap: 2.25rem;
+  }
+  .year-month {
+    margin-bottom: 1rem;
+    padding-block: 0.25rem;
+    border-bottom: 1px solid hsl(var(--foreground) / 0.08);
+    font-size: 1.25rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+  }
+  .year-article {
+    text-decoration: underline;
+    text-decoration-color: hsl(var(--foreground) / 0.25);
+    text-underline-offset: 3px;
+  }
+  .year-pager {
+    display: flex;
+    justify-content: space-between;
+    padding-top: 1rem;
+    border-top: 1px solid hsl(var(--foreground) / 0.08);
+    font-variant-numeric: tabular-nums;
+  }
+</style>
+
+<script>
+  // Phones and tablets show the years as one sideways row: start with the current year in view and fade the
+  // edge on each side that still has years to scroll to. Wider screens wrap and never overflow.
+  function setUpYearStrip() {
+    const strip = document.querySelector<HTMLElement>('.year-strip');
+    if (!strip || strip.dataset.ready) return;
+    strip.dataset.ready = '';
+    const update = () => {
+      const start = strip.scrollLeft > 1;
+      const end = strip.scrollLeft + strip.clientWidth < strip.scrollWidth - 1;
+      if (start || end) strip.dataset.more = start && end ? 'both' : start ? 'start' : 'end';
+      else delete strip.dataset.more;
+    };
+    const center = (link: HTMLElement | null) => {
+      if (link && strip.scrollWidth > strip.clientWidth) {
+        strip.scrollLeft = link.offsetLeft - strip.offsetLeft - (strip.clientWidth - link.offsetWidth) / 2;
+      }
+    };
+    center(strip.querySelector<HTMLElement>('[aria-current]'));
+    update();
+    strip.addEventListener('scroll', update, { passive: true });
+    // Keyboard focus would otherwise stop at the edge, under the fade and with the focus ring clipped.
+    // Only keyboard focus: moving a link while it is being tapped or clicked would lose the click.
+    strip.addEventListener('focusin', (event) => {
+      const link = (event.target as HTMLElement).closest('a');
+      if (link?.matches(':focus-visible')) center(link);
+    });
+    new ResizeObserver(update).observe(strip);
+  }
+  setUpYearStrip();
+  document.addEventListener('astro:page-load', setUpYearStrip);
+</script>

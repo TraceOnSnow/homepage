@@ -1,0 +1,185 @@
+---
+import HomeSider from '@components/layout/HomeSider.astro';
+import TimelineThumb from '@components/library/timeline/TimelineThumb.astro';
+import Cover from '@components/ui/cover/Cover.astro';
+import Layout from '@layouts/Layout.astro';
+import TwoColumnLayout from '@layouts/TwoColumnLayout.astro';
+import { libraryConfig, siteConfig } from '@lib/config/site';
+import { type DatedWork, FINE_FROM_YEAR, longTimeline, timelineYears } from '@lib/library/timeline';
+import { loadTimelineWorks } from '@lib/library/timeline-works';
+import { defaultLocale } from '@/i18n';
+
+if (!libraryConfig.enabled) return Astro.redirect('/404');
+const entries = await loadTimelineWorks(defaultLocale);
+const cells = longTimeline(entries);
+const counts = new Map(timelineYears(entries).map(({ year, count }) => [year, count]));
+
+// Years before FINE_FROM_YEAR are one row each. A later year gets a heading row (holding its works that have no
+// recorded month) followed by one row per month.
+type Row = { kind: 'year' | 'month'; year: number; month?: number; works: DatedWork[] };
+const rows: Row[] = [];
+for (const cell of cells) {
+  if (cell.year < FINE_FROM_YEAR) {
+    rows.push({ kind: 'year', year: cell.year, works: cell.works });
+    continue;
+  }
+  if (rows.at(-1)?.year !== cell.year) rows.push({ kind: 'year', year: cell.year, works: [] });
+  if (cell.unknownMonth) rows.at(-1)?.works.push(...cell.works);
+  else rows.push({ kind: 'month', year: cell.year, month: cell.month, works: cell.works });
+}
+const first = rows[0]?.year;
+const last = rows.at(-1)?.year;
+const title = '作品时间轴';
+---
+<Layout
+  title={`${title} | ${siteConfig.title}`}
+  description="媒体库里的作品，按体验结束的时间排成一条线。"
+  includeLocaleAlternates={false}
+>
+  <TwoColumnLayout>
+    <Cover compact slot="cover" title={title} />
+    <HomeSider slot="sider" />
+    <div class="index-surface shadow-box flex flex-col gap-6">
+      <nav class="timeline-crumbs" aria-label="作品时间轴">
+        <a href="/library/">媒体库</a>
+        <span aria-hidden="true">/</span>
+        <span aria-current="page">时间轴</span>
+      </nav>
+      {
+        rows.length === 0 ? (
+          <p class="text-muted-foreground">暂无作品记录。</p>
+        ) : (
+          <>
+            <p class="text-muted-foreground text-sm">
+              共 {entries.length} 部作品，{first}–{last}
+            </p>
+            <ol class="timeline-long">
+              {rows.map((row) => (
+                <li class="timeline-row" data-kind={row.kind} id={row.kind === 'year' ? `y${row.year}` : `y${row.year}-${row.month}`}>
+                  {row.kind === 'year' ? (
+                    <a class="timeline-label" href={`/library/timeline/${row.year}/`}>
+                      {row.year}
+                      <sup>{counts.get(row.year)}</sup>
+                    </a>
+                  ) : (
+                    <span class="timeline-label">
+                      {row.month}月<sup>{row.works.length}</sup>
+                    </span>
+                  )}
+                  <span class="timeline-dot" aria-hidden="true" />
+                  <div class="timeline-shelf">
+                    {row.works.map(({ work, date }) => (
+                      <TimelineThumb work={work} date={date.text} />
+                    ))}
+                  </div>
+                </li>
+              ))}
+            </ol>
+          </>
+        )
+      }
+    </div>
+  </TwoColumnLayout>
+</Layout>
+
+<style>
+  .timeline-crumbs {
+    display: flex;
+    gap: 0.5rem;
+    color: hsl(var(--muted-foreground));
+    font-size: 0.9375rem;
+  }
+  .timeline-crumbs a:hover {
+    color: hsl(var(--primary));
+  }
+  .timeline-crumbs [aria-current] {
+    color: hsl(var(--foreground));
+    font-weight: 600;
+  }
+  .timeline-long {
+    --label: 4.75rem;
+    position: relative;
+    display: flex;
+    flex-direction: column;
+  }
+  /* The one continuous line every year and month hangs from. */
+  .timeline-long::before {
+    position: absolute;
+    top: 0.75rem;
+    bottom: 0.75rem;
+    /* Through the centre of the dots: label, column gap, then half of the 1rem dot column. */
+    left: calc(var(--label) + 1.25rem - 1px);
+    width: 2px;
+    border-radius: 1px;
+    background: hsl(var(--foreground) / 0.1);
+    content: "";
+  }
+  .timeline-row {
+    display: grid;
+    grid-template-columns: var(--label) 1rem minmax(0, 1fr);
+    align-items: start;
+    column-gap: 0.75rem;
+    padding-block: 0.625rem;
+  }
+  .timeline-row[data-kind="year"] + .timeline-row[data-kind="month"] {
+    padding-top: 0;
+  }
+  .timeline-label {
+    padding-top: 0.125rem;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+  .timeline-label sup {
+    /* A fixed slot for the count keeps the years and months themselves in one right-aligned column. */
+    display: inline-block;
+    min-width: 1.75em;
+    margin-left: 0.125rem;
+    text-align: left;
+    color: hsl(var(--muted-foreground));
+    font-size: 0.6875rem;
+    font-weight: 400;
+  }
+  [data-kind="year"] > .timeline-label {
+    font-size: 1.125rem;
+    font-weight: 700;
+  }
+  a.timeline-label:hover {
+    color: hsl(var(--primary));
+  }
+  [data-kind="month"] > .timeline-label {
+    color: hsl(var(--muted-foreground));
+    font-size: 0.875rem;
+  }
+  .timeline-dot {
+    position: relative;
+    z-index: 1;
+    justify-self: center;
+    width: 0.75rem;
+    height: 0.75rem;
+    margin-top: 0.5rem;
+    border: 2px solid hsl(var(--primary));
+    border-radius: 999px;
+    background: hsl(var(--card));
+  }
+  [data-kind="month"] > .timeline-dot {
+    width: 0.5rem;
+    height: 0.5rem;
+    margin-top: 0.4375rem;
+    border-width: 0;
+    background: hsl(var(--foreground) / 0.3);
+  }
+  .timeline-shelf {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.375rem;
+  }
+  @media (width <= 767px) {
+    .timeline-long {
+      --label: 4.25rem;
+    }
+    [data-kind="year"] > .timeline-label {
+      font-size: 1rem;
+    }
+  }
+</style>
