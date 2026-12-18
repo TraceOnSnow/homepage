@@ -44,7 +44,7 @@ test('content clients cannot store raw HTML or script URLs in Posts; administrat
 
     // Administrators may still write HTML; a later content-client edit of that post is refused.
     const admin = await payload.create({ collection: 'posts', user: owner, overrideAccess: false,
-      data: { title: 'Admin HTML', link: 'note/admin-html', markdown: '<details><summary>x</summary>y</details>', _status: 'published' } })
+      data: { title: 'Admin HTML', link: 'note/admin-html', locale: 'zh', publishedAt: '2020-01-01T00:00:00Z', markdown: '<details><summary>x</summary>y</details>', _status: 'published' } })
     assert.equal(admin.markdown, '<details><summary>x</summary>y</details>')
     assert.equal((await raw(`posts/${admin.id}`, 'PATCH', { title: 'Edited by tool' })).status, 400)
   } finally { await payload?.destroy(); await rm(directory, { recursive: true, force: true }) }
