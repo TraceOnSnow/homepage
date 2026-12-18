@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { POST_ACTIONS_DEFAULTS } from '../config/post-actions';
+import { extractTextFromMarkdown } from '../sanitize';
 import {
   getLocalEditorHref,
   getPostSourceFilename,
@@ -58,4 +59,18 @@ test('local editor href joins project, content dir and post file', () => {
     '\\note\\foo.md',
   );
   assert.equal(href, 'vscode://file/Users/me/blog/src/content/blog/note/foo.md');
+});
+
+test('encrypted blocks inside blockquotes and lists also hide the source and the summary', () => {
+  const nested = [
+    '> :::encrypted{password="x"}\n> 秘密正文\n> :::',
+    '- :::encrypted{password="x"}\n  秘密正文\n  :::',
+    '1. :::encrypted{password="x"}\n   秘密正文\n   :::',
+    '> - :::encrypted{password="x"}\n>   秘密正文\n>   :::',
+  ];
+  for (const body of nested) {
+    assert.equal(isPostSourcePublic({}, body, true), false, body);
+    assert.doesNotMatch(extractTextFromMarkdown(`开头的公开文字。\n\n${body}\n\n结尾的公开文字。`), /秘密/, body);
+  }
+  assert.equal(isPostSourcePublic({}, '> 引用里提到 :::encrypted 语法', true), true);
 });

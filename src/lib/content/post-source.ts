@@ -16,7 +16,8 @@ export function isPostSourceEnabled(config: ResolvedPostActionsConfig, editorEna
   return config.copyMarkdown || config.downloadMarkdown || isOpenInEditorAvailable(config, editorEnabled, isDev);
 }
 
-const ENCRYPTED_BLOCK = /^[ \t]*:{3,}[ \t]*encrypted\b/m;
+// Containers may sit inside blockquotes and list items (`> :::encrypted`, `- :::encrypted`).
+const ENCRYPTED_BLOCK = /^[ \t]*(?:(?:>|[-*+]|\d+[.)])[ \t]*)*:{3,}[ \t]*encrypted\b/m;
 
 /**
  * Encrypted posts and posts with `:::encrypted` blocks would leak plaintext and passwords;

@@ -8,6 +8,7 @@
  */
 import type { Element, ElementContent, Root, Text } from 'hast';
 import { visit } from 'unist-util-visit';
+import { isUnsafeAttribute } from './shoka-renderers';
 
 /** Parse {.class1 .class2 #id key=value} into properties */
 function parseAttrs(attrStr: string): Record<string, string> {
@@ -20,9 +21,10 @@ function parseAttrs(attrStr: string): Record<string, string> {
     if (match[1]) classes.push(match[1]);
     else if (match[2]) props.id = match[2];
     else if (match[3]) {
-      // Block event handler attributes (onclick, onerror, etc.) for security
-      if (match[3].toLowerCase().startsWith('on')) continue;
-      props[match[3]] = match[4] ?? match[5] ?? '';
+      // Block event handlers, inline documents and script URLs (e.g. an href on the preceding link)
+      const value = match[4] ?? match[5] ?? '';
+      if (isUnsafeAttribute(match[3], value)) continue;
+      props[match[3]] = value;
     }
   }
 

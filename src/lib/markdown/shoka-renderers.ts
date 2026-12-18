@@ -9,6 +9,24 @@ export function escapeHtml(text: string): string {
   return text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 }
 
+const SAFE_URL_SCHEMES = new Set(['http', 'https', 'mailto']);
+
+/**
+ * Keep http(s), mailto and relative URLs; anything with another scheme becomes ''.
+ * Browsers ignore whitespace and control characters inside a scheme, so test without them.
+ */
+export function safeUrl(url: string): string {
+  // biome-ignore lint/suspicious/noControlCharactersInRegex: browsers drop these characters inside a URL scheme
+  const scheme = /^([a-z][a-z0-9+.-]*):/i.exec(url.replace(/[\u0000-\u0020\u007f]/g, ''));
+  return !scheme || SAFE_URL_SCHEMES.has(scheme[1].toLowerCase()) ? url : '';
+}
+
+/** Attribute syntax ({key=value}) must not add event handlers, inline documents or script URLs. */
+export function isUnsafeAttribute(key: string, value: string): boolean {
+  const name = key.toLowerCase();
+  return name.startsWith('on') || name === 'srcdoc' || (value !== '' && safeUrl(value) === '');
+}
+
 /** Validate and sanitize a CSS color value (hex, named, hsl, rgb only) */
 export function sanitizeCssColor(color: string): string | null {
   const trimmed = color.trim();
@@ -39,7 +57,13 @@ interface AudioGroup {
   list: string[];
 }
 
-export function renderFriendLinks(items: FriendLinkData[]): string {
+export function renderFriendLinks(input: FriendLinkData[]): string {
+  // The client grid re-renders from data-links, so sanitize before both outputs.
+  const items = input.map((item) => ({
+    ...item,
+    url: safeUrl(String(item.url ?? '')),
+    ...(item.image ? { image: safeUrl(String(item.image)) } : {}),
+  }));
   const jsonData = escapeHtml(JSON.stringify(items));
   const cards = items
     .map((item) => {

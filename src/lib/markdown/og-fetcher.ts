@@ -10,6 +10,7 @@ import metascraperLogo from 'metascraper-logo';
 import metascraperLogoFavicon from 'metascraper-logo-favicon';
 import metascraperTitle from 'metascraper-title';
 import metascraperUrl from 'metascraper-url';
+import { fetchPublic, publicDnsLookup, refuseNonPublicIpLiteral } from './public-address';
 
 export interface OGData {
   originUrl: string;
@@ -28,7 +29,13 @@ const TIMEOUT_MS = 5000; // 5 second timeout (most sites respond within 1-2s)
 // fires after the request already settled throws "The `onCancel` handler was attached after the
 // promise settled" from an event listener, outside any promise, and crashes the build. Probe once,
 // with a bounded wait.
-const FAVICON_PROBE = { retry: 0, timeout: TIMEOUT_MS };
+// Probes follow URLs found in the fetched page, so they get the same public-address guard.
+const FAVICON_PROBE = {
+  retry: 0,
+  timeout: TIMEOUT_MS,
+  dnsLookup: publicDnsLookup,
+  hooks: { beforeRequest: [refuseNonPublicIpLiteral] },
+};
 
 const scraper = metascraper([
   metascraperDescription(),
@@ -48,7 +55,8 @@ export async function fetchOGData(url: string): Promise<OGData> {
     const controller = new AbortController();
     const timeoutId = setTimeout(() => controller.abort(), TIMEOUT_MS);
 
-    const response = await fetch(url, {
+    // Builds run on the publishing host; never follow a link (or a redirect) to a private address.
+    const response = await fetchPublic(url, {
       headers: {
         'User-Agent':
           'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/142.0.0.0 Safari/537.36',

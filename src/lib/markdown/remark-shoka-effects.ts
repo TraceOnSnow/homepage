@@ -12,7 +12,7 @@
  */
 import type { PhrasingContent, Root } from 'mdast';
 import { visit } from 'unist-util-visit';
-import { escapeHtml } from './shoka-renderers';
+import { escapeHtml, isUnsafeAttribute } from './shoka-renderers';
 
 /** Validates a CSS identifier (class name, id) */
 const CSS_IDENT = /^[a-zA-Z_-][a-zA-Z0-9_-]*$/;
@@ -35,7 +35,8 @@ function buildAttrString(raw: string): string {
       if (CSS_IDENT.test(idVal)) id = idVal;
     } else if (token.includes('=')) {
       const [key, ...rest] = token.split('=');
-      if (CSS_IDENT.test(key)) attrs.push(`${key}="${escapeHtml(rest.join('='))}"`);
+      const value = rest.join('=');
+      if (CSS_IDENT.test(key) && !isUnsafeAttribute(key, value)) attrs.push(`${key}="${escapeHtml(value)}"`);
     }
   }
 
