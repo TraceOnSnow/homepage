@@ -9,6 +9,9 @@ import type { UIStrings } from '../types';
 export const uiStrings: UIStrings = {
   // Library
   'nav.library': 'Media Library',
+  'library.missingSearch': 'Work not found. Showing results for the original title.',
+  'library.missingAll': 'Work not found. Try searching the library.',
+  'library.copyTitle': 'Copy with title',
   'library.title': 'Media Library',
   'library.description': 'Games, books and other works, with personal ratings and notes.',
   'library.all': 'All',

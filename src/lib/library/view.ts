@@ -8,6 +8,7 @@ export interface LibraryViewState {
   status: WorkStatus | 'all';
   reflections: boolean;
   sort: LibrarySort;
+  work: string;
   q: string;
   page: number;
 }
@@ -17,6 +18,7 @@ export const DEFAULT_LIBRARY_VIEW: LibraryViewState = {
   status: 'all',
   reflections: false,
   sort: 'experienced',
+  work: '',
   q: '',
   page: 1,
 };
@@ -31,6 +33,7 @@ export function readLibraryView(params: URLSearchParams): LibraryViewState {
     status: WORK_STATUSES.includes(status as WorkStatus) ? (status as WorkStatus) : 'all',
     reflections: params.get('reflections') === '1',
     sort: LIBRARY_SORTS.includes(sort as LibrarySort) ? (sort as LibrarySort) : 'experienced',
+    work: params.get('work') ?? '',
     q: params.get('q') ?? '',
     page: Number.isSafeInteger(page) && page > 0 ? page : 1,
   };
@@ -39,7 +42,7 @@ export function readLibraryView(params: URLSearchParams): LibraryViewState {
 /** Keep unrelated query parameters (and the caller's hash) when changing the shelf. */
 export function writeLibraryView(params: URLSearchParams, view: LibraryViewState): URLSearchParams {
   const result = new URLSearchParams(params);
-  for (const key of ['type', 'status', 'sort', 'q', 'page', 'reflections'] as const) {
+  for (const key of ['type', 'status', 'sort', 'work', 'q', 'page', 'reflections'] as const) {
     const value = String(view[key]);
     if (view[key] === DEFAULT_LIBRARY_VIEW[key]) result.delete(key);
     else result.set(key, key === 'reflections' ? '1' : value);
@@ -47,8 +50,20 @@ export function writeLibraryView(params: URLSearchParams, view: LibraryViewState
   return result;
 }
 
+export function libraryWorkLink(path: string, work: Pick<LibraryWork, 'slug' | 'title'>) {
+  return `${path}?${new URLSearchParams({ work: work.slug, q: work.title })}`;
+}
+
+// A renamed work keeps its link. A retired slug falls back to the original title search.
+export function resolveLibraryView(params: URLSearchParams, works: LibraryWork[]): LibraryViewState {
+  const view = readLibraryView(params);
+  if (!view.work) return view;
+  const target = works.find((item) => item.slug === view.work);
+  return target ? { ...DEFAULT_LIBRARY_VIEW, work: target.slug, q: target.title } : { ...DEFAULT_LIBRARY_VIEW, q: view.q };
+}
+
 export function matchesLibraryQuery(work: LibraryWork, query: string): boolean {
-  const normalize = (value: string) => value.normalize('NFKC').toLocaleLowerCase();
+  const normalize = (value: string) => value.normalize('NFKC').replace(/[‘’]/g, "'").toLowerCase();
   const terms = normalize(query).trim().split(/\s+/).filter(Boolean);
   const text = normalize([work.title, work.note, ...work.articles.map((article) => article.title)].filter(Boolean).join(' '));
   return terms.every((term) => text.includes(term));

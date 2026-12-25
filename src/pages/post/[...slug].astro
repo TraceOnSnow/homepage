@@ -4,6 +4,7 @@ import CustomContent from '@components/common/CustomContent.astro';
 import HomeSider from '@components/layout/HomeSider.astro';
 import ColophonBanner from '@components/post/colophon/ColophonBanner.astro';
 import ColophonSeal from '@components/post/colophon/ColophonSeal.astro';
+import ProjectReturn from '@components/projects/ProjectReturn.astro';
 import PostPagination from '@components/post/PostPagination.astro';
 import SummaryPanel, { type SummarySource } from '@components/post/SummaryPanel';
 import Cover from '@components/ui/cover/Cover.astro';
@@ -296,6 +297,7 @@ if (post.data.description) {
       <article class="prose dark:prose-invert" data-reader-content data-pagefind-body={isFallback ? undefined : ''}>
         <CustomContent Content={Content} />
       </article>
+      {!post.data.password && <ProjectReturn postSlug={postSlug} locale={locale} />}
       {sealMarks.length > 0 && <ColophonSeal items={sealMarks} date={post.data.date} locale={locale} />}
       <PostPagination prevPost={prevPost} nextPost={nextPost} locale={locale} />
       <Comment />

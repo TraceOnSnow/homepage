@@ -8,6 +8,9 @@
 export const uiStrings = {
   // Library
   'nav.library': '媒体库',
+  'library.missingSearch': '这条作品链接已失效。下方是按原名搜索的结果。',
+  'library.missingAll': '这条作品链接已失效。请在媒体库中重新搜索。',
+  'library.copyTitle': '带标题复制',
   'library.title': '媒体库',
   'library.description': '玩过、看过和读过的作品，以及自己的评分与感想。',
   'library.all': '全部',

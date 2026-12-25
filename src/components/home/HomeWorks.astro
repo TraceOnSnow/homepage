@@ -2,6 +2,7 @@
 import Divider from '@components/ui/divider';
 import { siteConfig } from '@constants/site-config';
 import { loadLibraryWorks } from '@lib/library/server';
+import { libraryWorkLink } from '@lib/library/view';
 import { localizedPath, t } from '@/i18n';
 
 interface Props {
@@ -30,7 +31,7 @@ const works = rule
     <ul class="home-works">
       {works.map((work) => (
         <li class="min-w-0">
-          <a href={`${libraryUrl}?q=${encodeURIComponent(work.title)}`} class="bangumi-card group">
+          <a href={libraryWorkLink(libraryUrl, work)} class="bangumi-card group">
             <div class="bangumi-poster">
               {work.coverUrl && <img src={work.coverUrl} alt="" width="200" height="300" loading="lazy" decoding="async" referrerpolicy="no-referrer" />}
             </div>

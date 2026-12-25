@@ -383,3 +383,18 @@ Nginx 托管 Astro 的 `dist/`；Payload 独立 Compose 服务，SQLite 与 Medi
 `enableEncryptedBlock` 注册的 remark-directive 会把 `10:30`、`foo:bar`、`见下:详情` 这类冒号后紧跟文字的写法解析成指令，渲染成空 `<div>` 丢字（上游 astro-koharu #280）。移植上游 5dd7bfa 后补强：只注册 `:::name` 容器语法，`:text`、`::leaf` 不再解析，图片 alt、Shoka 行内效果因此不受影响；`:::encrypted` 以外的容器还原为原文围栏加正常渲染的正文，未闭合的 `:::1` 不会把后文变成源码。站点管线、Shoka 重解析和写作台预览三处一致；`:::note` 类型按上游收紧为六种。
 
 `src/lib/markdown/directive-colon.test.ts` 直接加载 `astro.config.mjs` 的处理器覆盖中英文冒号、时间、URL、链接、表格、图片 alt、行内/围栏代码、Shoka 效果和加密块解密；Biome、`astro check`、markdown／editor 单元测试通过，完整构建交由 CI。只读扫描线上 70 篇已发表文章未发现受影响写法。
+
+## 2026-12-25 · 媒体库作品直链（本机验证，未发布）
+
+首页和卡片共用作品 slug，旧标题搜索继续可用。公开页面快照含 541 项，Chrome 1366 和 390 下各 12 个首页入口从 3 个混入其他结果降至 0。验证同名书影、复制与手动回退、刷新、文章锚点及浏览器返回。view、data、article-anchor 共 29 项通过。静态构建用公开快照替代后台，未验证生产 Payload 或部署。
+
+## 2026-12-25 · 公开作品与文章往返（本地验证，未发布）
+
+有公开作品数据的静态构建完成后，可选运行 `node --import tsx tests/library/public-links.mjs dist`。只解析已生成的默认语言页面，使用 Playwright Chromium，本机 Chrome 可设置 CHROME_CHANNEL=chrome。无网络依赖。检查公开标识、首页入口、目标标题和正文、共享段落及重复锚点。若提示别名或未公开文章，先人工确认，禁止据此猜配。包含多段合集时可运行 `node tests/library/public-links-negative.mjs dist` 验证临时坏样本。
+
+实测公开快照 541 条、12 个首页入口、35 条文章引用、25 篇正文、11 个章节通过。故意删入口、破坏锚点、换成另一现存段落均被识别。29 项相关单测通过。390 和 1366 下验证旧筛选恢复、隔离访客刷新、英灵神殿章节与返回。两篇开发记录用公开 HTML 配本机构建的返回组件验证，不含生产后台。
+
+## 2026-12-25 · 作品分享预览（仅本机）
+
+分享按钮从构建站点地址与公开作品 slug 生成独立静态路径。默认语言共用一份小文档，初始 HTML 提供标题、类型、可用年份和评分，仅引用本站已缓存的封面。无脚本时有继续阅读链接。普通搜索与旧直链保持原路径。新路径不进站点地图，标记 noindex。撤下作品后静态路径随之移除，旧预览可能由第三方缓存。
+构建后可选运行 `node --import tsx tests/library/share-pages.mjs dist` 检查所有公开入口，Playwright 可设置 CHROME_CHANNEL=chrome。541 条公开快照经检查，390 与 1366 各验证 6 项，32 项单测通过。未接入聊天平台或发布。

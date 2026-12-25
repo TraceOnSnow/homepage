@@ -83,7 +83,7 @@ const enabledI18nLocales = (i18nYaml?.locales ?? [{ code: 'zh' }])
   .map((locale) => locale.code);
 
 // Keep noindex tools and disabled-feature redirect stubs out of the sitemap.
-const sitemapExcludedPaths = ['/editor', ...(yamlConfig.bangumi ? [] : ['/bangumi'])];
+const sitemapExcludedPaths = ['/editor', '/library/share', ...(yamlConfig.bangumi ? [] : ['/bangumi'])];
 // Duplicates whose canonical names another page (locale fallback copies of posts and Markdown pages) stay out too.
 const sitemapCanonical = canonicalSitemapFilter();
 const isSitemapPage = (page) => {

@@ -8,6 +8,9 @@ import type { UIStrings } from '../types';
 
 export const uiStrings: UIStrings = {
   'nav.library': 'メディアライブラリ',
+  'library.missingSearch': '作品が見つかりません。元のタイトルの検索結果です。',
+  'library.missingAll': '作品が見つかりません。ライブラリで検索してください。',
+  'library.copyTitle': 'タイトル付きでコピー',
   'library.title': 'メディアライブラリ',
   'projects.title': 'プロジェクト',
   'projects.open': 'プロジェクトを見る：{title}',

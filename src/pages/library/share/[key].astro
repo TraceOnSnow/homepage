@@ -1,0 +1,50 @@
+---
+import { libraryConfig, siteConfig } from '@lib/config/site';
+import { loadLibraryWorks } from '@lib/library/server';
+import { shareKey, sharePath, shareTitle } from '@lib/library/share';
+import type { LibraryWork } from '@lib/library/types';
+import { libraryWorkLink } from '@lib/library/view';
+import { defaultLocale, getHtmlLang, localizedPath, t } from '@/i18n';
+
+// Keep site-wide scripts off this standalone document.
+export const partial = true;
+type Props = Pick<LibraryWork, 'slug' | 'title' | 'type' | 'year' | 'rating' | 'coverUrl'>;
+
+// One small, locale-neutral URL per public work. Never serialize the Work or its notes.
+export async function getStaticPaths() {
+  if (!libraryConfig.enabled) return [];
+  return (await loadLibraryWorks()).map(({ slug, title, type, year, rating, coverUrl }) => ({
+    params: { key: shareKey(slug) },
+    props: { slug, title, type, year, rating, coverUrl },
+  }));
+}
+
+const work = Astro.props;
+const name = shareTitle(work, t(defaultLocale, `library.${work.type}`));
+const url = new URL(sharePath(work.slug), Astro.site).href;
+const target = libraryWorkLink(localizedPath('/library', defaultLocale), work);
+const library = t(defaultLocale, 'library.title');
+const description = [siteConfig.title, library, work.rating === undefined ? '' : `★ ${work.rating}/100`].filter(Boolean).join(' · ');
+const cover = work.coverUrl && /^\/library-covers\/[a-f0-9]+\.webp$/.test(work.coverUrl) ? work.coverUrl : undefined;
+---
+<!doctype html>
+<html lang={getHtmlLang(defaultLocale)}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="robots" content="noindex,follow" />
+    <title>{name} | {siteConfig.title}</title>
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content={name} />
+    <meta property="og:site_name" content={siteConfig.title} />
+    <meta property="og:url" content={url} />
+    <meta property="og:description" content={description} />
+    {cover && <meta property="og:image" content={new URL(cover, Astro.site).href} />}
+  </head>
+  <body data-pagefind-ignore="all" style="font:1rem/1.65 system-ui;margin:12vh auto;max-width:36rem;padding:1.5rem;overflow-wrap:anywhere;color:#163732">
+    <p>{description}</p>
+    <h1>{name}</h1>
+    <a id="work" href={target} style="color:#187770">{library} · {work.title} →</a>
+    <script is:inline>location.replace(document.getElementById('work').href);</script>
+  </body>
+</html>

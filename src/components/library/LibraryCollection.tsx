@@ -10,7 +10,7 @@ import {
   type LibrarySort,
   type LibraryViewState,
   matchesLibraryQuery,
-  readLibraryView,
+  resolveLibraryView,
   sortLibraryWorks,
   writeLibraryView,
 } from '@lib/library/view';
@@ -38,25 +38,33 @@ function getVisiblePages(totalPages: number, currentPage: number): number[] {
 interface LibraryCollectionProps {
   works: LibraryWork[];
   locale: string;
+  site: string;
   timeZone: string;
 }
 
-export function LibraryCollection({ works, locale, timeZone }: LibraryCollectionProps) {
+export function LibraryCollection({ site, works, locale, timeZone }: LibraryCollectionProps) {
   const { t } = useTranslation(locale);
   const [view, setView] = useState<LibraryViewState>(DEFAULT_LIBRARY_VIEW);
+  const [missing, setMissing] = useState(false);
   const [ready, setReady] = useState(false);
   const { type: activeTab, status: activeFilter, reflections: reflectionsOnly, sort, q: query } = view;
   // Start with the same markup as SSR, then restore shareable filters after hydration.
   useEffect(() => {
-    const restore = () => setView(readLibraryView(new URLSearchParams(window.location.search)));
+    const restore = () => {
+      const params = new URLSearchParams(window.location.search);
+      const next = resolveLibraryView(params, works);
+      setMissing(Boolean(params.get('work') && !next.work));
+      setView(next);
+    };
     restore();
     setReady(true);
     window.addEventListener('popstate', restore);
     return () => window.removeEventListener('popstate', restore);
-  }, []);
+  }, [works]);
 
   function updateView(changes: Partial<LibraryViewState>) {
-    const next = { ...view, ...changes };
+    setMissing(false);
+    const next = { ...view, work: '', ...changes };
     setView(next);
     const url = new URL(window.location.href);
     url.search = writeLibraryView(url.searchParams, next).toString();
@@ -92,18 +100,21 @@ export function LibraryCollection({ works, locale, timeZone }: LibraryCollection
     return counts;
   }, [tabItems]);
 
+  const selected = view.work ? works.find((item) => item.slug === view.work) : undefined;
   const filteredItems = useMemo(
     () =>
-      sortLibraryWorks(
-        tabItems.filter(
-          (item) =>
-            (activeFilter === 'all' || item.status === activeFilter) &&
-            (!reflectionsOnly || hasReflection(item)) &&
-            matchesLibraryQuery(item, query),
-        ),
-        sort,
-      ),
-    [tabItems, activeFilter, reflectionsOnly, sort, query],
+      selected
+        ? [selected]
+        : sortLibraryWorks(
+            tabItems.filter(
+              (item) =>
+                (activeFilter === 'all' || item.status === activeFilter) &&
+                (!reflectionsOnly || hasReflection(item)) &&
+                matchesLibraryQuery(item, query),
+            ),
+            sort,
+          ),
+    [selected, tabItems, activeFilter, reflectionsOnly, sort, query],
   );
 
   const totalPages = Math.ceil(filteredItems.length / ITEMS_PER_PAGE);
@@ -122,6 +133,15 @@ export function LibraryCollection({ works, locale, timeZone }: LibraryCollection
   const hasFilters = activeTab !== 'all' || activeFilter !== 'all' || reflectionsOnly || Boolean(query);
 
   const shelfRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!selected && !missing) return;
+    const frame = requestAnimationFrame(() => {
+      if ((performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming)?.type === 'back_forward') return;
+      shelfRef.current?.scrollIntoView({ block: 'start', behavior: 'instant' });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [selected, missing]);
+
   /** Switching pages from the bottom pager brings the shelf's top back into view instead of leaving the reader mid-page. */
   function goToPage(page: number) {
     updateView({ page });
@@ -142,6 +162,11 @@ export function LibraryCollection({ works, locale, timeZone }: LibraryCollection
   return (
     <LazyMotionProvider>
       <div ref={shelfRef} className="bangumi-shelf space-y-5" data-library-shelf>
+        {missing && (
+          <p aria-live="polite" data-work-missing className="text-muted-foreground text-sm">
+            {t(query ? 'library.missingSearch' : 'library.missingAll')}
+          </p>
+        )}
         <div className="space-y-2">
           <div className="flex flex-wrap items-center gap-2">
             <label className="relative flex min-w-0 flex-1 items-center">
@@ -177,89 +202,103 @@ export function LibraryCollection({ works, locale, timeZone }: LibraryCollection
               </button>
             )}
           </div>
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex flex-wrap items-center gap-2">
-              <button
-                type="button"
-                data-library-reflections
-                aria-pressed={reflectionsOnly}
-                onClick={() => {
-                  updateView({ reflections: !reflectionsOnly, page: 1 });
-                }}
-                className={cn(
-                  'rounded-full border px-3 py-1 text-xs transition-colors',
-                  reflectionsOnly
-                    ? 'border-primary bg-primary/10 text-primary'
-                    : 'border-border text-muted-foreground hover:text-foreground',
-                )}
-              >
-                {t('library.reflections')} <span className="tabular-nums">{tabItems.filter(hasReflection).length}</span>
-              </button>
-              {/* The timeline is built for the default language only. */}
-              {locale === defaultLocale && (
-                <a
-                  href="/library/timeline/"
-                  data-library-timeline
-                  className="rounded-full border border-border px-3 py-1 text-muted-foreground text-xs transition-colors hover:text-foreground"
+          <div hidden={Boolean(selected)} className="space-y-2">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  data-library-reflections
+                  aria-pressed={reflectionsOnly}
+                  onClick={() => {
+                    updateView({ reflections: !reflectionsOnly, page: 1 });
+                  }}
+                  className={cn(
+                    'rounded-full border px-3 py-1 text-xs transition-colors',
+                    reflectionsOnly
+                      ? 'border-primary bg-primary/10 text-primary'
+                      : 'border-border text-muted-foreground hover:text-foreground',
+                  )}
                 >
-                  {t('library.timeline')}
-                </a>
-              )}
+                  {t('library.reflections')} <span className="tabular-nums">{tabItems.filter(hasReflection).length}</span>
+                </button>
+                {/* The timeline is built for the default language only. */}
+                {locale === defaultLocale && (
+                  <a
+                    href="/library/timeline/"
+                    data-library-timeline
+                    className="rounded-full border border-border px-3 py-1 text-muted-foreground text-xs transition-colors hover:text-foreground"
+                  >
+                    {t('library.timeline')}
+                  </a>
+                )}
+              </div>
+              <label className="flex items-center gap-2 text-muted-foreground text-xs">
+                {t('library.sort')}
+                <select
+                  data-library-sort
+                  value={sort}
+                  onChange={(event) => {
+                    updateView({ sort: event.target.value as LibrarySort, page: 1 });
+                  }}
+                  className="max-w-full rounded-md border border-border bg-background px-2 py-1.5 text-foreground text-xs"
+                >
+                  {LIBRARY_SORTS.map((value) => (
+                    <option key={value} value={value}>
+                      {t(`library.sort.${value}`)}
+                    </option>
+                  ))}
+                </select>
+              </label>
             </div>
-            <label className="flex items-center gap-2 text-muted-foreground text-xs">
-              {t('library.sort')}
-              <select
-                data-library-sort
-                value={sort}
-                onChange={(event) => {
-                  updateView({ sort: event.target.value as LibrarySort, page: 1 });
-                }}
-                className="max-w-full rounded-md border border-border bg-background px-2 py-1.5 text-foreground text-xs"
-              >
-                {LIBRARY_SORTS.map((value) => (
-                  <option key={value} value={value}>
-                    {t(`library.sort.${value}`)}
-                  </option>
-                ))}
-              </select>
-            </label>
-          </div>
-          <div className="index-tabs bangumi-type-tabs">
-            {tabs.map((tab) => (
-              <button
-                key={tab.key}
-                type="button"
-                data-library-type={tab.key}
-                aria-pressed={activeTab === tab.key}
-                onClick={() => handleTabChange(tab.key)}
-              >
-                {tab.label}
-                <sup>{tab.count}</sup>
-              </button>
-            ))}
-          </div>
-          {showsStatus(activeTab) && (
-            <div className="index-tabs index-tabs-quiet">
-              {FILTER_OPTIONS.map(
-                (key) =>
-                  (key === 'all' || (filterCounts[key] ?? 0) > 0) && (
-                    <button
-                      key={key}
-                      type="button"
-                      data-library-status={key}
-                      aria-pressed={activeFilter === key}
-                      onClick={() => handleFilterChange(key)}
-                    >
-                      {t(key === 'all' ? 'library.all' : statusLabelKey(key, activeTab))}
-                      <sup>{filterCounts[key] ?? 0}</sup>
-                    </button>
-                  ),
-              )}
+            <div className="index-tabs bangumi-type-tabs">
+              {tabs.map((tab) => (
+                <button
+                  key={tab.key}
+                  type="button"
+                  data-library-type={tab.key}
+                  aria-pressed={activeTab === tab.key}
+                  onClick={() => handleTabChange(tab.key)}
+                >
+                  {tab.label}
+                  <sup>{tab.count}</sup>
+                </button>
+              ))}
             </div>
+            {showsStatus(activeTab) && (
+              <div className="index-tabs index-tabs-quiet">
+                {FILTER_OPTIONS.map(
+                  (key) =>
+                    (key === 'all' || (filterCounts[key] ?? 0) > 0) && (
+                      <button
+                        key={key}
+                        type="button"
+                        data-library-status={key}
+                        aria-pressed={activeFilter === key}
+                        onClick={() => handleFilterChange(key)}
+                      >
+                        {t(key === 'all' ? 'library.all' : statusLabelKey(key, activeTab))}
+                        <sup>{filterCounts[key] ?? 0}</sup>
+                      </button>
+                    ),
+                )}
+              </div>
+            )}
+            <output data-library-results className="block pt-2 text-muted-foreground text-xs">
+              {t('library.resultCount', { count: filteredItems.length })}
+            </output>
+          </div>
+          {selected && (
+            <button
+              type="button"
+              className="min-h-10 text-primary text-sm hover:underline"
+              onClick={() => {
+                updateView({ page: 1 });
+                shelfRef.current?.querySelector<HTMLInputElement>('[data-library-search]')?.focus();
+              }}
+            >
+              {t('library.search')} · {selected.title} →
+            </button>
           )}
-          <output data-library-results className="block pt-2 text-muted-foreground text-xs">
-            {t('library.resultCount', { count: filteredItems.length })}
-          </output>
         </div>
 
         <m.div
@@ -270,7 +309,14 @@ export function LibraryCollection({ works, locale, timeZone }: LibraryCollection
           transition={{ duration: shouldReduceMotion ? 0 : 0.2 }}
         >
           {pageItems.map((item) => (
-            <LibraryCard key={item.id} item={item} locale={locale} timeZone={timeZone} />
+            <LibraryCard
+              site={site}
+              selected={Boolean(selected)}
+              key={item.id}
+              item={item}
+              locale={locale}
+              timeZone={timeZone}
+            />
           ))}
         </m.div>
 

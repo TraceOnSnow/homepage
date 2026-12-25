@@ -1,11 +1,34 @@
 import { ArticleNote } from '@components/common/ArticleNote';
 import { useTranslation } from '@hooks/useTranslation';
+import { sharePath, shareTitle } from '@lib/library/share';
 import { type LibraryWork, showsStatus, statusLabelKey } from '@lib/library/types';
 import { formatLibraryDate } from '@lib/library/view';
+import { useState } from 'react';
 
-export function LibraryCard({ item, locale, timeZone }: { item: LibraryWork; locale: string; timeZone: string }) {
+interface Props {
+  site: string;
+  item: LibraryWork;
+  locale: string;
+  timeZone: string;
+  selected?: boolean;
+}
+
+export function LibraryCard({ site, item, locale, timeZone, selected }: Props) {
   const { t } = useTranslation(locale);
-  // Only personal experience dates are shown; the date a work was added to the site is not.
+  const [copied, setCopied] = useState<'link' | 'text'>();
+  const [manual, setManual] = useState('');
+  async function copyLink(mode: 'link' | 'text') {
+    const url = new URL(sharePath(item.slug), site).href;
+    const value = mode === 'link' ? url : `${shareTitle(item, t(`library.${item.type}`))}\n${url}`;
+    setManual('');
+    setCopied(undefined);
+    try {
+      await navigator.clipboard.writeText(value);
+      setCopied(mode);
+    } catch {
+      setManual(value);
+    }
+  }
   const date = item.experiencedAt;
   const mainArticle = item.articles[0];
   const coverAndTitle = (
@@ -43,21 +66,34 @@ export function LibraryCard({ item, locale, timeZone }: { item: LibraryWork; loc
           </span>
         )}
       </div>
-      <h2 className="bangumi-title" title={item.title}>
-        {item.title}
-      </h2>
+      {!selected && (
+        <h2 className="bangumi-title" title={item.title}>
+          {item.title}
+        </h2>
+      )}
     </>
   );
   return (
-    <article data-work-slug={item.slug} className="min-w-0">
+    <article data-work-slug={item.slug} className="min-w-0" data-selected-work={selected || undefined}>
       {item.sourceUrl ? (
-        <a href={item.sourceUrl} target="_blank" rel="noopener noreferrer" className="bangumi-card group">
+        <a
+          aria-label={item.title}
+          href={item.sourceUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="bangumi-card group"
+        >
           {coverAndTitle}
         </a>
       ) : (
         <div className="bangumi-card group">{coverAndTitle}</div>
       )}
+      {selected && <h2 className="break-words font-bold text-xl">{item.title}</h2>}
       <p className="bangumi-meta">
+        <span>
+          {t(`library.${item.type}`)}
+          {item.year && ` · ${item.year}`}
+        </span>
         {item.rating !== undefined && <span className="bangumi-own-score tabular-nums">★ {item.rating}/100</span>}
       </p>
       {date && (
@@ -65,11 +101,43 @@ export function LibraryCard({ item, locale, timeZone }: { item: LibraryWork; loc
           <time dateTime={date}>{formatLibraryDate(date, locale, timeZone)}</time>
         </p>
       )}
+      {selected && item.note && <p className="mt-3 whitespace-pre-wrap break-words text-sm leading-7">{item.note}</p>}
       <ArticleNote
-        note={item.note}
+        note={selected ? undefined : item.note}
         article={mainArticle}
         expansion={{ expand: t('library.expandNote'), collapse: t('library.collapseNote') }}
       />
+      <div className="mt-1 flex flex-wrap gap-x-3 text-muted-foreground text-xs">
+        {(['link', 'text'] as const).map((mode) => {
+          const label = t(mode === 'link' ? 'cover.copyLink' : 'library.copyTitle');
+          return (
+            <button
+              key={mode}
+              type="button"
+              data-work-copy={mode === 'link' || undefined}
+              data-share-mode={mode}
+              className="min-h-10 hover:text-primary hover:underline"
+              aria-label={`${label} · ${item.title}`}
+              onClick={() => copyLink(mode)}
+            >
+              <span aria-live="polite">{copied === mode ? t('common.copied') : label}</span>
+            </button>
+          );
+        })}
+      </div>
+      {manual && (
+        <label className="block text-xs">
+          {t('common.copyFailed')}
+          <textarea
+            className="w-full text-xs"
+            readOnly
+            rows={3}
+            value={manual}
+            onFocus={(event) => event.target.select()}
+            onClick={(event) => event.currentTarget.select()}
+          />
+        </label>
+      )}
     </article>
   );
 }
