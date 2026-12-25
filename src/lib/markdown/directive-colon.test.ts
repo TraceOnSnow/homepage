@@ -86,7 +86,7 @@ for (const variant of variants) {
 
     test('inline code and fenced code keep colons verbatim', async () => {
       const html = await render(`${variant.prefix}行内 \`key:value\` 示例\n\n\`\`\`yaml\ntime: 10:30\nname:value\n\`\`\`\n`);
-      assert.match(html, /<code>key:value<\/code>/);
+      assert.match(html, /<code class="code-nowrap">key:value<\/code>/);
       const text = textOf(html);
       assert.ok(text.includes('10:30'), html);
       assert.ok(text.includes('name:value'), html);

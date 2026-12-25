@@ -6,8 +6,10 @@ import {
   displayDate,
   formatLibraryDate,
   hasReflection,
+  libraryWorkLink,
   matchesLibraryQuery,
   readLibraryView,
+  resolveLibraryView,
   sortLibraryWorks,
   writeLibraryView,
 } from './view';
@@ -90,4 +92,26 @@ test('shareable view state validates filters and preserves unrelated query param
   assert.deepEqual(readLibraryView(params), view);
   assert.equal(params.get('utm_source'), 'friend');
   assert.equal(writeLibraryView(params, DEFAULT_LIBRARY_VIEW).toString(), 'utm_source=friend');
+});
+
+test('permalinks disambiguate editions, survive renames and fall back to title after removal', () => {
+  const book = work('书', { title: '笑傲江湖', type: 'book' });
+  const film = work('film', { title: book.title, type: 'movie' });
+  const url = new URL(libraryWorkLink('/en/library/', book), 'https://example.org');
+  assert.equal(url.pathname, '/en/library/');
+  url.searchParams.set('page', '7');
+  url.searchParams.set('type', 'movie');
+  const selected = resolveLibraryView(url.searchParams, [film, { ...book, title: 'Renamed' }]);
+  assert.deepEqual(selected, { ...DEFAULT_LIBRARY_VIEW, work: book.slug, q: 'Renamed' });
+  assert.deepEqual(resolveLibraryView(url.searchParams, [film]), { ...DEFAULT_LIBRARY_VIEW, q: book.title });
+  assert.equal(resolveLibraryView(url.searchParams, [film]).q, book.title);
+  assert.equal(writeLibraryView(url.searchParams, DEFAULT_LIBRARY_VIEW).toString(), '');
+});
+
+test('smart apostrophes, full-width marks and literal URL punctuation', () => {
+  const item = work('a+b', { title: "BanG Dream! It's MyGO!!!!! & #1" });
+  assert.ok(matchesLibraryQuery(item, 'ＢａｎＧ Dream！ It’s MyGO!!!!!'));
+  const url = new URL(libraryWorkLink('/library/', item), 'https://example.org');
+  assert.equal(url.searchParams.get('q'), item.title);
+  assert.equal(url.searchParams.get('work'), item.slug);
 });

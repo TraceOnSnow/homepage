@@ -36,7 +36,7 @@ export function MacToolbar({ language, title, url, linkText, className, children
             <TrafficLights onFullscreen={onFullscreen} />
           </div>
           <span
-            className="truncate font-mono text-[0.6875rem] text-muted-foreground/80 uppercase tracking-[0.08em]"
+            className="truncate font-mono text-[0.6875rem] text-muted-foreground uppercase tracking-[0.08em]"
             title={language}
           >
             {language}

@@ -8,6 +8,9 @@
 export const uiStrings = {
   // Library
   'nav.library': '媒体库',
+  'library.missingSearch': '这条作品链接已失效。下方是按原名搜索的结果。',
+  'library.missingAll': '这条作品链接已失效。请在媒体库中重新搜索。',
+  'library.copyTitle': '带标题复制',
   'library.title': '媒体库',
   'library.description': '玩过、看过和读过的作品，以及自己的评分与感想。',
   'library.all': '全部',
@@ -41,6 +44,7 @@ export const uiStrings = {
   'library.dropped': '弃坑',
   'library.articles': '相关文章',
   'library.reflections': '有感想',
+  'library.timeline': '时间轴',
   'library.sort': '排序',
   'library.sort.experienced': '结束时间（最新）',
   'library.sort.recorded': '最近添加',
@@ -50,7 +54,7 @@ export const uiStrings = {
   'projects.title': '项目',
   'projects.open': '访问项目：{title}',
   'projects.built': '做了什么',
-  'projects.challenge': '难点',
+  'projects.challenge': '难点：{title}',
   'projects.stack': '技术栈',
   'projects.earlier': '早期尝试',
   'home.featuredProjects': '精选项目',
@@ -282,6 +286,7 @@ export const uiStrings = {
   'footer.postCountTitle': '文章总数',
   'footer.runningDays': '已运行 {days} 天',
   'footer.wordUnit': '字',
+  'footer.hourUnit': '小时',
   'footer.postUnit': '篇',
 
   // ── Analytics Stats ─────────────────────────────────────────
@@ -409,7 +414,7 @@ export const uiStrings = {
   'notFound.description': '你访问的页面不存在',
   'notFound.backHome': '返回首页',
   'notFound.browseArchives': '浏览归档',
-  'notFound.message': '喵？页面被吃掉了~',
+  'notFound.message': '页面不存在。',
 
   // ── Category Stats ────────────────────────────────────────
   'category.subCategoryCount': '{count} 个子分类',

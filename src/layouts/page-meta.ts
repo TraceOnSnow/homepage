@@ -10,6 +10,8 @@ export interface PageOpenGraph {
   description?: string;
   /** Relative paths are resolved against `Astro.site`. */
   image?: string;
+  /** Twitter card size for `image`; defaults to large for anything but the avatar. */
+  largeImage?: boolean;
   type?: 'website' | 'article';
   url?: string;
   /** `article:*` properties, emitted only with `type: 'article'`. ISO 8601 times. */

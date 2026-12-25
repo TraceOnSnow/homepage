@@ -32,10 +32,12 @@ import { lazyMermaid } from './src/lib/markdown/lazy-mermaid.ts';
 import { mermaidThemeCSS } from './src/lib/markdown/mermaid-theme.ts';
 import { rehypeEncryptedBlock } from './src/lib/markdown/rehype-encrypted-block.ts';
 import { rehypeEncryptedPost } from './src/lib/markdown/rehype-encrypted-post.ts';
+import { rehypeFootnoteLabels } from './src/lib/markdown/rehype-footnote-labels.ts';
 import { rehypeImagePlaceholder } from './src/lib/markdown/rehype-image-placeholder.ts';
 import { rehypeInternalLinks } from './src/lib/markdown/rehype-internal-links.ts';
 import { rehypeKatexSearch } from './src/lib/markdown/rehype-katex-search.ts';
 import { rehypeShokaAttrs } from './src/lib/markdown/rehype-shoka-attrs.ts';
+import { remarkCjkStrong } from './src/lib/markdown/remark-cjk-strong.ts';
 import { remarkEncryptedDirective } from './src/lib/markdown/remark-encrypted-directive.ts';
 import { remarkLinkEmbed } from './src/lib/markdown/remark-link-embed.ts';
 import { remarkContainerDirective, remarkLiteralDirectives } from './src/lib/markdown/remark-literal-directives.ts';
@@ -43,6 +45,8 @@ import { remarkIns, remarkMark } from './src/lib/markdown/remark-shoka-effects.t
 import { remarkShokaPreprocess } from './src/lib/markdown/remark-shoka-preprocess.ts';
 import { remarkShokaRuby } from './src/lib/markdown/remark-shoka-ruby.ts';
 import { remarkShokaSpoiler } from './src/lib/markdown/remark-shoka-spoiler.ts';
+import { remarkShortInlineCode } from './src/lib/markdown/remark-short-inline-code.ts';
+import { remarkStripTitleHeading } from './src/lib/markdown/remark-strip-title-heading.ts';
 import { collapsibleCodeTransformer } from './src/lib/markdown/shiki-collapsible-transformer.ts';
 import { shokaMetaTransformer } from './src/lib/markdown/shiki-meta-transformer.ts';
 import { SHIKI_THEMES } from './src/lib/markdown/shiki-themes.ts';
@@ -79,7 +83,7 @@ const enabledI18nLocales = (i18nYaml?.locales ?? [{ code: 'zh' }])
   .map((locale) => locale.code);
 
 // Keep noindex tools and disabled-feature redirect stubs out of the sitemap.
-const sitemapExcludedPaths = ['/editor', ...(yamlConfig.bangumi ? [] : ['/bangumi'])];
+const sitemapExcludedPaths = ['/editor', '/library/share', ...(yamlConfig.bangumi ? [] : ['/bangumi'])];
 // Duplicates whose canonical names another page (locale fallback copies of posts and Markdown pages) stay out too.
 const sitemapCanonical = canonicalSitemapFilter();
 const isSitemapPage = (page) => {
@@ -185,6 +189,8 @@ if (contentConfig.enableShokaContainers || contentConfig.enableShokaHexoTags || 
     },
   ]);
 }
+// Obsidian notes repeat the post title as their first `# heading`; the layout already shows it.
+remarkPlugins.push(remarkStripTitleHeading, remarkCjkStrong, remarkShortInlineCode);
 // remarkMath must run BEFORE ruby/spoiler/effects so that $...$ content
 // is already parsed into inlineMath/math nodes and won't be touched by text-scanning plugins.
 if (contentConfig.enableMath) remarkPlugins.push(remarkMath);
@@ -215,6 +221,8 @@ remarkPlugins.push([
 
 // Rehype plugins — order matters
 const rehypePlugins = [
+  // GFM footnote screen-reader labels follow the post's language (remark-rehype defaults are English).
+  [rehypeFootnoteLabels, { defaultLocale: i18nDefaultLocale, locales: i18nLocales }],
   rehypeSlug,
   [
     rehypeAutolinkHeadings,

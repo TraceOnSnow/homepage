@@ -319,8 +319,9 @@ function processInlineSuperSub(text: string): string {
     (segment) => {
       // Replace ~sub~ (single tilde, not ~~) with <sub> — escape content to prevent XSS
       segment = segment.replace(/(?<![~\\])~([^~\s]+)~(?!~)/g, (_, content) => `<sub>${escapeHtml(content)}</sub>`);
-      // Replace ^sup^ with <sup> — escape content to prevent XSS
-      segment = segment.replace(/(?<![\\^])\^([^^\s]+)\^/g, (_, content) => `<sup>${escapeHtml(content)}</sup>`);
+      // Replace ^sup^ with <sup> — escape content to prevent XSS. A caret right after `[` opens a GFM
+      // footnote (`[^1]`, `[^1]: …`), so it never starts a superscript.
+      segment = segment.replace(/(?<![\\^[])\^([^^\s]+)\^/g, (_, content) => `<sup>${escapeHtml(content)}</sup>`);
       return segment;
     },
     { protectRuby: true },

@@ -170,7 +170,7 @@ export default function FloatingGroup() {
   return (
     <LazyMotionProvider>
       <m.div
-        className="fixed right-4 bottom-4 z-50 flex flex-col items-center gap-2 text-primary"
+        className="fixed right-4 bottom-4 z-50 flex print:hidden flex-col items-center gap-2 text-primary"
         animate={{
           transform: isHidden ? 'translateX(200px)' : 'translateX(0px)',
           opacity: isHidden ? 0 : 1,

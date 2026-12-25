@@ -32,18 +32,14 @@ export async function getSiteStats() {
       return count.toString();
     };
 
-    // Format reading time (e.g., 13:12 for 13 hours 12 minutes)
-    const formatReadingTime = (minutes: number): string => {
-      const hours = Math.floor(minutes / 60);
-      const mins = minutes % 60;
-      return `${hours}:${mins.toString().padStart(2, '0')}`;
-    };
+    // Total reading time in whole hours. "11:37" read like a clock time, so the footer shows "12 小时" instead.
+    const formatReadingHours = (minutes: number): string => String(Math.max(1, Math.round(minutes / 60)));
 
     return {
       totalWords,
       totalMinutes,
       formattedWords: formatWordCount(totalWords),
-      formattedTime: formatReadingTime(totalMinutes),
+      formattedHours: formatReadingHours(totalMinutes),
       postCount: posts.length,
     };
   });

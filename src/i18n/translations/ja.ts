@@ -8,6 +8,9 @@ import type { UIStrings } from '../types';
 
 export const uiStrings: UIStrings = {
   'nav.library': 'メディアライブラリ',
+  'library.missingSearch': '作品が見つかりません。元のタイトルの検索結果です。',
+  'library.missingAll': '作品が見つかりません。ライブラリで検索してください。',
+  'library.copyTitle': 'タイトル付きでコピー',
   'library.title': 'メディアライブラリ',
   'projects.title': 'プロジェクト',
   'projects.open': 'プロジェクトを見る：{title}',
@@ -232,6 +235,7 @@ export const uiStrings: UIStrings = {
   'footer.postCountTitle': '合計の投稿数',
   'footer.runningDays': '稼働して{days}日が経過',
   'footer.wordUnit': '文字',
+  'footer.hourUnit': '時間',
   'footer.postUnit': '投稿',
 
   // ── 解析の統計 ─────────────────────────────────────────
@@ -361,7 +365,7 @@ export const uiStrings: UIStrings = {
   'notFound.description': 'お探しのページは見つかりません',
   'notFound.backHome': 'ホームに戻る',
   'notFound.browseArchives': 'アーカイブを参照',
-  'notFound.message': 'んにゃー? ページは食べられちゃったよ〜',
+  'notFound.message': 'ページが見つかりません。',
 
   // ── カテゴリーの統計 ────────────────────────────────────────
   'category.subCategoryCount': '{count}件のサブカテゴリー',

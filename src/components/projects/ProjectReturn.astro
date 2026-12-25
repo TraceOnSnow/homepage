@@ -1,0 +1,23 @@
+﻿---
+import { projects } from '@/data/projects';
+import { localizedPath, t } from '@/i18n';
+
+interface Props {
+  locale: string;
+  postSlug: string;
+}
+
+const { locale, postSlug } = Astro.props;
+const related = projects.filter((project) => project.article === postSlug);
+---
+
+{related.map((project) => (
+  <a
+    href={`${localizedPath('/projects', locale)}#${project.slug}`}
+    class="mt-4 inline-flex min-h-11 items-center gap-2 rounded-lg border border-border px-4 text-sm text-primary hover:underline"
+    data-project-return
+  >
+    <span aria-hidden="true">←</span>
+    {t(locale, 'projects.title')} · {project.title}
+  </a>
+))}

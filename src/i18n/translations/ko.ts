@@ -6,6 +6,9 @@
 
 export const uiStrings = {
   'nav.library': '미디어 라이브러리',
+  'library.missingSearch': '작품을 찾지 못했습니다. 원래 제목의 검색 결과입니다.',
+  'library.missingAll': '작품을 찾지 못했습니다. 라이브러리에서 검색해 주세요.',
+  'library.copyTitle': '제목과 복사',
   'library.title': '미디어 라이브러리',
   'projects.title': '프로젝트',
   'projects.open': '프로젝트 보기: {title}',
@@ -230,6 +233,7 @@ export const uiStrings = {
   'footer.postCountTitle': '총 게시물 수',
   'footer.runningDays': '{days}일째 가동 중',
   'footer.wordUnit': '자',
+  'footer.hourUnit': '시간',
   'footer.postUnit': '개',
 
   // ── Analytics Stats ─────────────────────────────────────────
@@ -359,7 +363,7 @@ export const uiStrings = {
   'notFound.description': '요청하신 페이지를 찾을 수 없어요',
   'notFound.backHome': '홈으로 돌아가기',
   'notFound.browseArchives': '아카이브 둘러보기',
-  'notFound.message': '야옹? 페이지를 찾을 수 없어요~',
+  'notFound.message': '페이지를 찾을 수 없습니다.',
 
   // ── Category Stats ────────────────────────────────────────
   'category.subCategoryCount': '{count}개의 하위 카테고리',

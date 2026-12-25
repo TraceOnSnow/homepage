@@ -9,6 +9,9 @@ import type { UIStrings } from '../types';
 export const uiStrings: UIStrings = {
   // Library
   'nav.library': 'Media Library',
+  'library.missingSearch': 'Work not found. Showing results for the original title.',
+  'library.missingAll': 'Work not found. Try searching the library.',
+  'library.copyTitle': 'Copy with title',
   'library.title': 'Media Library',
   'library.description': 'Games, books and other works, with personal ratings and notes.',
   'library.all': 'All',
@@ -51,7 +54,7 @@ export const uiStrings: UIStrings = {
   'projects.title': 'Projects',
   'projects.open': 'Visit project: {title}',
   'projects.built': 'What was built',
-  'projects.challenge': 'Key challenge',
+  'projects.challenge': 'Key challenge: {title}',
   'projects.stack': 'Stack',
   'projects.earlier': 'Earlier experiments',
   'home.featuredProjects': 'Featured Projects',
@@ -283,6 +286,7 @@ export const uiStrings: UIStrings = {
   'footer.postCountTitle': 'Total posts',
   'footer.runningDays': 'Running for {days} days',
   'footer.wordUnit': 'words',
+  'footer.hourUnit': 'hours',
   'footer.postUnit': 'posts',
 
   // ── Analytics Stats ─────────────────────────────────────────
@@ -411,7 +415,7 @@ export const uiStrings: UIStrings = {
   'notFound.description': 'The page you are looking for does not exist',
   'notFound.backHome': 'Back to Home',
   'notFound.browseArchives': 'Browse Archives',
-  'notFound.message': 'Meow? The page was eaten~',
+  'notFound.message': "This page doesn't exist.",
 
   // ── Category Stats ────────────────────────────────────────
   'category.subCategoryCount': '{count} subcategories',
