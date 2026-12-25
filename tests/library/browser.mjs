@@ -5,6 +5,7 @@ import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { chromium, expect } from '@playwright/test';
+import { findDeadLocaleLinks } from '../locale-switch-links.mjs';
 
 const root = process.cwd();
 const backend = path.join(root, 'services/payload');
@@ -111,6 +112,7 @@ try {
   await run('pnpm', ['build'], {
     env: { ...process.env, NODE_ENV: 'production', ASTRO_TELEMETRY_DISABLED: '1', PAYLOAD_URL: payloadOrigin },
   });
+  assert.deepEqual(await findDeadLocaleLinks(path.join(root, 'dist')), [], 'language-switch links must reach built pages');
   const html = await readFile(path.join(root, 'dist/library/index.html'), 'utf8');
   assert.ok(!html.includes('LIBRARY_PRIVATE_SENTINEL'));
   assert.ok(!html.includes('PRIVATE_NOTE_SENTINEL'));

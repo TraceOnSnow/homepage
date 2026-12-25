@@ -12,7 +12,7 @@
 import Popover from '@components/ui/popover';
 import { Icon } from '@iconify/react';
 import { cn } from '@lib/utils';
-import { memo, useCallback, useSyncExternalStore } from 'react';
+import { memo, useCallback, useMemo, useSyncExternalStore } from 'react';
 import { getAlternateUrl, getLocaleFromUrl, localeEntries } from '@/i18n';
 import { NavMenu } from './NavMenu';
 
@@ -30,6 +30,28 @@ function getServerPathname() {
   return '/';
 }
 
+/**
+ * Each page lists where every language's switch link goes (`<meta name="locale-switch">`, from the
+ * build-time route table), so a page another language lacks never leads to a 404. The header
+ * persists across transitions, so read it from the current document rather than from props.
+ */
+function getSwitchLinks() {
+  return [...document.querySelectorAll<HTMLMetaElement>('meta[name="locale-switch"]')]
+    .map((meta) => `${meta.dataset.locale}\n${meta.content}`)
+    .join('\n');
+}
+
+function getServerSwitchLinks() {
+  return '';
+}
+
+function parseSwitchLinks(value: string): Map<string, string> {
+  const lines = value ? value.split('\n') : [];
+  const links = new Map<string, string>();
+  for (let index = 0; index + 1 < lines.length; index += 2) links.set(lines[index], lines[index + 1]);
+  return links;
+}
+
 interface LanguageSwitcherProps {
   /** Initial locale code from SSR (e.g., 'zh', 'en') */
   locale: string;
@@ -40,6 +62,8 @@ interface LanguageSwitcherProps {
 
 const LanguageSwitcherComponent = ({ locale: _ssrLocale, className, open, onOpenChange }: LanguageSwitcherProps) => {
   const currentPath = useSyncExternalStore(subscribePathname, getPathname, getServerPathname);
+  const switchValue = useSyncExternalStore(subscribePathname, getSwitchLinks, getServerSwitchLinks);
+  const switchLinks = useMemo(() => parseSwitchLinks(switchValue), [switchValue]);
 
   // Derive locale from live URL so it stays in sync after View Transition navigations
   const locale = typeof window !== 'undefined' ? getLocaleFromUrl(currentPath) : _ssrLocale;
@@ -52,14 +76,14 @@ const LanguageSwitcherComponent = ({ locale: _ssrLocale, className, open, onOpen
       <NavMenu
         items={localeEntries.map((entry) => ({
           key: entry.code,
-          href: getAlternateUrl(currentPath, entry.code),
+          href: switchLinks.get(entry.code) ?? getAlternateUrl(currentPath, entry.code),
           label: entry.label,
           current: entry.code === locale,
         }))}
         onSelect={close}
       />
     ),
-    [locale, currentPath],
+    [locale, currentPath, switchLinks],
   );
 
   // Don't render if only one locale is configured

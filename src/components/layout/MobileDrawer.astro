@@ -2,7 +2,8 @@
 import { HomeSiderType } from '@constants/enum';
 import { Icon } from 'astro-icon/components';
 import type { BlogPost } from 'types/blog';
-import { getAlternateUrl, getLocaleFromUrl, getLocaleLabel, localeEntries, t } from '@/i18n';
+import { getLocaleFromUrl, getLocaleLabel, localeEntries, t } from '@/i18n';
+import { localeSwitchLinks } from '../../pages/_shared/utils';
 import HomeSider from './HomeSider.astro';
 
 interface Props {
@@ -12,6 +13,8 @@ interface Props {
 
 const { type = HomeSiderType.HOME, post } = Astro.props;
 const locale = getLocaleFromUrl(Astro.url.pathname);
+// Never a page the other language does not have (Chinese-only pages fall back to their nearest section).
+const switchLinks = localeSwitchLinks(Astro.url.pathname);
 ---
 
 <div id="drawer-overlay" class="drawer-overlay" role="presentation" aria-hidden="true"></div>
@@ -45,7 +48,7 @@ const locale = getLocaleFromUrl(Astro.url.pathname);
             {localeEntries.map((entry) => {
               const isActive = entry.code === locale;
               return (
-                <a href={getAlternateUrl(Astro.url.pathname, entry.code)} aria-current={isActive ? 'true' : undefined}>
+                <a href={switchLinks[entry.code]} aria-current={isActive ? 'true' : undefined}>
                   {entry.label}
                 </a>
               );
