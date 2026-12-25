@@ -140,7 +140,8 @@ try {
     await expect(page).toHaveURL(/\/projects\/?$/);
     await expect(page.locator('[data-project-slug]')).toHaveCount(projects.length);
     for (const project of projects) {
-      await expect(page.locator(`[data-project-slug="${project.slug}"] > a`)).toHaveAttribute('href', project.url);
+      // The cover or, without one, the title links to the project.
+      await expect(page.locator(`[data-project-slug="${project.slug}"] a[href="${project.url}"]`).first()).toBeVisible();
     }
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1), false);
     await page.screenshot({ path: `${output}/after-${width}.png`, fullPage: true });

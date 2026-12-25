@@ -5,16 +5,27 @@ import Cover from '@components/ui/cover/Cover.astro';
 import Layout from '@layouts/Layout.astro';
 import TwoColumnLayout from '@layouts/TwoColumnLayout.astro';
 import { siteConfig } from '@lib/config/site';
-import { defaultLocale, t } from '@/i18n';
+import { projects } from '@/data/projects';
+import { defaultLocale, getHtmlLang, t } from '@/i18n';
 
 interface Props {
   locale?: string;
 }
 
 const { locale = defaultLocale } = Astro.props;
+// Share card: the featured projects by name, with the first screenshot among them.
+const featured = projects.filter((project) => project.featured);
+const ordered = [
+  ...siteConfig.home.featuredProjects.flatMap((slug) => featured.filter((project) => project.slug === slug)),
+  ...featured.filter((project) => !siteConfig.home.featuredProjects.includes(project.slug)),
+];
+const description = new Intl.ListFormat(getHtmlLang(locale), { type: 'conjunction' }).format(
+  ordered.map((project) => project.title.split('：')[0]),
+);
+const image = ordered.find((project) => project.cover)?.cover;
 ---
 
-<Layout locale={locale} title={`${t(locale, 'projects.title')} | ${siteConfig.title}`}>
+<Layout locale={locale} title={`${t(locale, 'projects.title')} | ${siteConfig.title}`} description={description} openGraph={{ image }}>
   <TwoColumnLayout>
     <Cover compact slot="cover" title={t(locale, 'projects.title')} />
     <HomeSider slot="sider" />

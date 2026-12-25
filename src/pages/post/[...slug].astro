@@ -30,9 +30,11 @@ import { getPostColophon } from '@lib/content/post-colophon';
 import { getLocalEditorHref, getPostSourceFilename, getPostSourcePath, isPostSourcePublic } from '@lib/content/post-source';
 import { getAdjacentSeriesPosts, getSortedPosts } from '@lib/content/posts';
 import { toPostRef } from '@lib/content/transforms';
+import { resolveArticleCover } from '@lib/covers/data';
+import { loadArticleCoverPool, loadPoolCoverAssignments } from '@lib/covers/server';
 import { formatForSeo } from '@lib/date';
+import { loadLibraryWorks } from '@lib/library/server';
 import { encodeSlug } from '@lib/route';
-import { getOgImageUrl } from '@lib/seo/og-image';
 import { buildBlogPosting, postKeywords, serializeJsonLd } from '@lib/seo/structured-data';
 import { Icon } from 'astro-icon/components';
 import { Comment } from '@/components/comment';
@@ -78,8 +80,28 @@ const hasMath = defaultContentConfig.enableMath && postMath !== false;
 // 使用统一的工具函数获取文章描述（加密文章使用通用描述）
 const finalDescription = getPostDescription(post, locale);
 
-// OGP image for BlogPosting schema (uses same fallback chain as Layout)
-const ogImage = getOgImageUrl(post?.data.cover, Astro.site);
+// Shared with the same artwork as the post's list card (except off-site work covers, see below).
+const [coverPool, works, coverAssignments] = await Promise.all([
+  loadArticleCoverPool(),
+  loadLibraryWorks(),
+  loadPoolCoverAssignments(),
+]);
+const coverInput = {
+  slug: getPostSlug(post),
+  link: post.data.link,
+  cover: post.data.cover,
+  payloadId: post.data.payloadId,
+  payloadIds: post.data.payloadIds,
+  works: post.data.works,
+};
+const payloadMode = import.meta.env.CONTENT_SOURCE === 'payload';
+const listArtwork = resolveArticleCover(coverInput, works, coverPool, payloadMode, coverAssignments);
+// Share cards are fetched by other sites. A work cover that is not in the local cover cache still points at
+// its original host (often hotlink-protected), so the card falls back to the post's pool cover instead.
+const siteOrigin = new URL(Astro.site ?? siteConfig.site).origin;
+const offSite = listArtwork.source === 'work' && new URL(listArtwork.src, siteOrigin).origin !== siteOrigin;
+const artwork = offSite ? resolveArticleCover(coverInput, [], coverPool, payloadMode, coverAssignments) : listArtwork;
+const ogImage = new URL(artwork.src, Astro.site).href;
 
 // Keywords come from the post itself (frontmatter keywords, else tags and categories); none when it has none.
 const keywords = postKeywords({ keywords: frontmatterKeywords, tags, categories });
@@ -197,6 +219,9 @@ if (post.data.description) {
   keywords={keywords}
   openGraph={{
     type: 'article',
+    image: artwork.src,
+    // Work covers are mostly portrait posters; a wide card would crop them to a strip.
+    largeImage: artwork.source !== 'work',
     article: {
       publishedTime: formatForSeo(date),
       ...(post.data.updated && { modifiedTime: formatForSeo(post.data.updated) }),
