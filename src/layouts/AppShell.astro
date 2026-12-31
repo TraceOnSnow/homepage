@@ -68,6 +68,16 @@ const { post, siderType, isPostPage, articleTools = true } = Astro.props;
     }
   });
 
+  // Cloudflare can inject several copies of its email decoder. The incoming DOM is
+  // complete, so rerun one copy per swap instead of letting ClientRouter skip them all.
+  document.addEventListener('astro:before-swap', ({ newDocument }) => {
+    const decoder = 'script[src^="/cdn-cgi/scripts/"][src$="/cloudflare-static/email-decode.min.js"]';
+    newDocument.querySelectorAll(decoder).forEach((script, index) => {
+      if (index === 0) script.setAttribute('data-astro-rerun', '');
+      else script.remove();
+    });
+  });
+
   setupMorphTransitions();
   setupHeaderContinuity();
   setupArrivalRender();
