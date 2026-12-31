@@ -7,11 +7,11 @@
 
 export const uiStrings = {
   // Library
-  'nav.library': '媒体库',
+  'nav.library': '书影游',
   'library.missingSearch': '这条作品链接已失效。下方是按原名搜索的结果。',
-  'library.missingAll': '这条作品链接已失效。请在媒体库中重新搜索。',
+  'library.missingAll': '这条作品链接已失效。请在书影游中重新搜索。',
   'library.copyTitle': '带标题复制',
-  'library.title': '媒体库',
+  'library.title': '书影游',
   'library.description': '玩过、看过和读过的作品，以及自己的评分与感想。',
   'library.all': '全部',
   'library.empty': '暂无作品记录。',
@@ -64,7 +64,7 @@ export const uiStrings = {
   'home.allPosts': '全部文章',
   'home.about': '关于我',
   'home.favoriteWorks': '喜欢的作品',
-  'home.allWorks': '媒体库',
+  'home.allWorks': '书影游',
 
   // Index pages
   'index.posts': '篇文章',

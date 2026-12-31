@@ -59,7 +59,7 @@ try {
     assert.equal(row.link, `/library/?${new URLSearchParams({ work: w.slug, q: w.title })}`, w.slug);
     assert.equal(
       row.description,
-      [site.title, '媒体库', w.rating === undefined ? '' : `★ ${w.rating}/100`].filter(Boolean).join(' · '),
+      [site.title, '书影游', w.rating === undefined ? '' : `★ ${w.rating}/100`].filter(Boolean).join(' · '),
       w.slug,
     );
     if (row.image) {
