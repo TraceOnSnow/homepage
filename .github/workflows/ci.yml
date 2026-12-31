@@ -13,24 +13,32 @@ concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 
+env:
+  ASTRO_TELEMETRY_DISABLED: '1'
+  NEXT_TELEMETRY_DISABLED: '1'
+  CONTENT_SOURCE: files
+
 jobs:
-  checks:
+  # The checks run as three parallel jobs; the image job still waits for all of them.
+  site:
+    name: Theme, editor and deployment checks
     runs-on: ubuntu-24.04
-    timeout-minutes: 45
-    env:
-      ASTRO_TELEMETRY_DISABLED: '1'
-      NEXT_TELEMETRY_DISABLED: '1'
-      CONTENT_SOURCE: files
+    timeout-minutes: 30
     steps:
-      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - &checkout
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           persist-credentials: false
-      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+      - &setup-node
+        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         with:
           node-version: '24.21.0'
-      - run: npm install --global pnpm@10.28.2
-      - run: pnpm install --frozen-lockfile
-      - run: npm ci --no-audit --no-fund
+      - &install-pnpm
+        run: npm install --global pnpm@10.28.2
+      - &install-site
+        run: pnpm install --frozen-lockfile
+      - &install-backend
+        run: npm ci --no-audit --no-fund
         working-directory: services/payload
       - name: Theme and editor checks
         run: |
@@ -45,9 +53,20 @@ jobs:
           python3 deploy/server/test-deploy-release.py
           python3 deploy/ci/test-release.py
           bash -n deploy/server/preflight.sh deploy/server/web/renew-cert.sh
+
+  backend:
+    name: Backend checks, build and browser workflow
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - *checkout
+      - *setup-node
+      - *install-pnpm
+      - *install-site
+      - *install-backend
       - name: Backend checks and production build
         working-directory: services/payload
-        env:
+        env: &backend-build-env
           PAYLOAD_SECRET: disposable-ci-build-secret-not-production
           DATABASE_URL: file:/tmp/homepage-ci-build.db
           MEDIA_DIR: /tmp/homepage-ci-media
@@ -65,12 +84,6 @@ jobs:
         run: |
           npx playwright install --with-deps chromium --only-shell
           npm run test:e2e
-      - name: Public site browser workflows
-        run: |
-          pnpm exec playwright install --with-deps chromium --only-shell
-          pnpm test:library:browser
-          pnpm test:posts:browser
-          pnpm build
       - name: Retain backend browser failure diagnostics
         if: failure()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
@@ -80,8 +93,30 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
 
+  browser:
+    name: Public site browser workflows
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - *checkout
+      - *setup-node
+      - *install-pnpm
+      - *install-site
+      - *install-backend
+      # The Library workflow serves this build with `next start`.
+      - name: Backend production build
+        working-directory: services/payload
+        env: *backend-build-env
+        run: npm run build
+      - name: Public site browser workflows
+        run: |
+          pnpm exec playwright install --with-deps chromium --only-shell
+          pnpm test:library:browser
+          pnpm test:posts:browser
+          pnpm build
+
   image:
-    needs: checks
+    needs: [site, backend, browser]
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     permissions:
